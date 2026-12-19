@@ -1,0 +1,57 @@
+---
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+import PostList from "../../../components/PostList.astro";
+import Pagination from "../../../components/Pagination.astro";
+import { buildTagBuckets, getAllPostsSorted, PAGE_SIZE } from "../../../lib/blog";
+
+export async function getStaticPaths() {
+  const allPosts = await getAllPostsSorted();
+  const buckets = buildTagBuckets(allPosts);
+  const paths = [];
+
+  for (const b of buckets) {
+    const totalPages = Math.max(1, Math.ceil(b.posts.length / PAGE_SIZE));
+    for (let p = 1; p <= totalPages; p++) {
+      const start = (p - 1) * PAGE_SIZE;
+      paths.push({
+        params: {
+          slug: b.slug,
+          page: p === 1 ? undefined : String(p),
+        },
+        props: {
+          tag: b.tag,
+          slug: b.slug,
+          posts: b.posts.slice(start, start + PAGE_SIZE),
+          currentPage: p,
+          totalPages,
+          totalCount: b.posts.length,
+        },
+      });
+    }
+  }
+  return paths;
+}
+
+const { tag, slug, posts, currentPage, totalPages, totalCount } = Astro.props;
+---
+
+<BaseLayout title={`#${tag}`} activeNav="tags">
+  <div class="mb-5">
+    <div class="mb-1 text-xs text-muted-foreground">
+      <a href="/tags/" class="hover:text-primary">태그</a>
+    </div>
+    <h1 class="text-2xl font-bold tracking-tight">#{tag}</h1>
+    <p class="mt-0.5 text-sm text-muted-foreground">
+      총 {totalCount.toLocaleString()}개의 글
+      {totalPages > 1 ? ` · ${currentPage} / ${totalPages} 페이지` : ""}
+    </p>
+  </div>
+
+  <PostList posts={posts} />
+  <Pagination
+    currentPage={currentPage}
+    totalPages={totalPages}
+    baseUrl={`/tags/${slug}`}
+    usePageSegment={false}
+  />
+</BaseLayout>

@@ -1,0 +1,86 @@
+[
+  {
+    "categoryNo": "105",
+    "parentCategoryNo": "",
+    "categoryName": "일상기록",
+    "postCnt": 579,
+    "order": 0
+  },
+  {
+    "categoryNo": "39",
+    "parentCategoryNo": "105",
+    "categoryName": "사용기, 후기",
+    "postCnt": 56,
+    "order": 1
+  },
+  {
+    "categoryNo": "90",
+    "parentCategoryNo": "105",
+    "categoryName": "스크랩, 기타",
+    "postCnt": 90,
+    "order": 2
+  },
+  {
+    "categoryNo": "62",
+    "parentCategoryNo": "",
+    "categoryName": "사진",
+    "postCnt": 214,
+    "order": 3
+  },
+  {
+    "categoryNo": "128",
+    "parentCategoryNo": "",
+    "categoryName": "경력사항",
+    "postCnt": 1,
+    "order": 4
+  },
+  {
+    "categoryNo": "126",
+    "parentCategoryNo": "",
+    "categoryName": "포트폴리오(portfolio)",
+    "postCnt": 44,
+    "order": 5
+  },
+  {
+    "categoryNo": "89",
+    "parentCategoryNo": "",
+    "categoryName": "작업메모",
+    "postCnt": 289,
+    "order": 6
+  },
+  {
+    "categoryNo": "25",
+    "parentCategoryNo": "89",
+    "categoryName": "server",
+    "postCnt": 51,
+    "order": 7
+  },
+  {
+    "categoryNo": "31",
+    "parentCategoryNo": "89",
+    "categoryName": "database",
+    "postCnt": 59,
+    "order": 8
+  },
+  {
+    "categoryNo": "24",
+    "parentCategoryNo": "89",
+    "categoryName": "code",
+    "postCnt": 123,
+    "order": 9
+  },
+  {
+    "categoryNo": "109",
+    "parentCategoryNo": "89",
+    "categoryName": "error",
+    "postCnt": 14,
+    "order": 10
+  },
+  {
+    "categoryNo": "33",
+    "parentCategoryNo": "89",
+    "categoryName": "etc",
+    "postCnt": 33,
+    "order": 11
+  }
+]

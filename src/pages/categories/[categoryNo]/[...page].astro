@@ -1,0 +1,68 @@
+---
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+import PostList from "../../../components/PostList.astro";
+import Pagination from "../../../components/Pagination.astro";
+import { buildCategoryTree, getAllPostsSorted, PAGE_SIZE } from "../../../lib/blog";
+
+export async function getStaticPaths() {
+  const allPosts = await getAllPostsSorted();
+  const { byNo, descendants } = buildCategoryTree(allPosts);
+  const paths = [];
+
+  for (const [catNo, node] of byNo.entries()) {
+    const allowed = descendants.get(catNo) || new Set([catNo]);
+    const filtered = allPosts.filter((p) => allowed.has(p.data.categoryNo));
+    const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+
+    for (let p = 1; p <= totalPages; p++) {
+      const start = (p - 1) * PAGE_SIZE;
+      const parent = node.parentCategoryNo ? byNo.get(node.parentCategoryNo) : null;
+      paths.push({
+        params: {
+          categoryNo: catNo,
+          page: p === 1 ? undefined : String(p),
+        },
+        props: {
+          node,
+          parentName: parent?.categoryName || "",
+          posts: filtered.slice(start, start + PAGE_SIZE),
+          currentPage: p,
+          totalPages,
+          totalCount: filtered.length,
+        },
+      });
+    }
+  }
+  return paths;
+}
+
+const { node, parentName, posts, currentPage, totalPages, totalCount } = Astro.props;
+const title = parentName ? `${parentName} › ${node.categoryName}` : node.categoryName;
+---
+
+<BaseLayout title={title} activeCategoryNo={node.categoryNo} activeNav="categories">
+  <div class="mb-5">
+    <div class="mb-1 text-xs text-muted-foreground">
+      <a href="/categories/" class="hover:text-primary">카테고리</a>
+      {parentName && node.parentCategoryNo && (
+        <>
+          <span class="mx-1">›</span>
+          <a href={`/categories/${node.parentCategoryNo}/`} class="hover:text-primary">{parentName}</a>
+        </>
+      )}
+    </div>
+    <h1 class="text-2xl font-bold tracking-tight">{node.categoryName}</h1>
+    <p class="mt-0.5 text-sm text-muted-foreground">
+      총 {totalCount.toLocaleString()}개의 글
+      {totalPages > 1 ? ` · ${currentPage} / ${totalPages} 페이지` : ""}
+    </p>
+  </div>
+
+  <PostList posts={posts} />
+  <Pagination
+    currentPage={currentPage}
+    totalPages={totalPages}
+    baseUrl={`/categories/${node.categoryNo}`}
+    usePageSegment={false}
+  />
+</BaseLayout>

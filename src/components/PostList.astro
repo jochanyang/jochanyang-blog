@@ -1,0 +1,65 @@
+---
+import { formatDate, type PostEntry } from "../lib/blog";
+
+interface Props {
+  posts: PostEntry[];
+}
+
+const { posts } = Astro.props;
+---
+
+{posts.length === 0 ? (
+  <div class="rounded-xl border border-dashed border-border py-16 text-center text-muted-foreground">
+    표시할 글이 없습니다.
+  </div>
+) : (
+  <div class="divide-y divide-border rounded-xl border border-border bg-card">
+    {posts.map((post) => {
+      const catLabel = post.data.parentCategoryName
+        ? `${post.data.parentCategoryName} › ${post.data.categoryName}`
+        : post.data.categoryName || "미분류";
+      return (
+        <article class="group p-4 sm:p-5 transition-colors hover:bg-muted/40">
+          <a href={`/posts/${post.data.logNo}/`} class="flex gap-4 items-start">
+            <div class="min-w-0 flex-1">
+              <div class="mb-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted-foreground">
+                <span class="inline-flex items-center rounded-md bg-secondary px-2 py-0.5 font-medium text-foreground/80">
+                  {catLabel}
+                </span>
+                <time datetime={post.data.date} class="tabular-nums">
+                  {formatDate(post.data.date)}
+                </time>
+              </div>
+              <h2 class="text-base sm:text-lg font-semibold leading-snug text-foreground group-hover:text-primary transition-colors">
+                {post.data.title}
+              </h2>
+              {post.data.excerpt && (
+                <p class="mt-1.5 line-clamp-2 text-sm text-muted-foreground leading-relaxed">
+                  {post.data.excerpt}
+                </p>
+              )}
+              {post.data.tags && post.data.tags.length > 0 && (
+                <div class="mt-2 flex flex-wrap gap-1.5">
+                  {post.data.tags.slice(0, 5).map((tag) => (
+                    <span class="text-[11px] text-muted-foreground">#{tag}</span>
+                  ))}
+                </div>
+              )}
+            </div>
+            {post.data.thumbnail && (
+              <div class="shrink-0 overflow-hidden rounded-lg border border-border bg-muted w-20 h-20 sm:w-28 sm:h-24">
+                <img
+                  src={post.data.thumbnail}
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  class="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
+                />
+              </div>
+            )}
+          </a>
+        </article>
+      );
+    })}
+  </div>
+)}

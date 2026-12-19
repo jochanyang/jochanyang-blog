@@ -1,0 +1,34 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { buildTagBuckets, getAllPostsSorted } from "../../lib/blog";
+
+const allPosts = await getAllPostsSorted();
+const buckets = buildTagBuckets(allPosts);
+---
+
+<BaseLayout title="태그" activeNav="tags">
+  <div class="mb-6">
+    <h1 class="text-2xl font-bold tracking-tight">태그</h1>
+    <p class="mt-0.5 text-sm text-muted-foreground">
+      총 {buckets.length.toLocaleString()}개의 태그
+    </p>
+  </div>
+
+  {buckets.length === 0 ? (
+    <div class="rounded-xl border border-dashed border-border py-16 text-center text-muted-foreground">
+      등록된 태그가 없습니다.
+    </div>
+  ) : (
+    <div class="flex flex-wrap gap-2">
+      {buckets.map((b) => (
+        <a
+          href={`/tags/${b.slug}/`}
+          class="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3.5 py-1.5 text-sm hover:border-primary hover:text-primary transition-colors"
+        >
+          <span>#{b.tag}</span>
+          <span class="text-xs text-muted-foreground tabular-nums">{b.posts.length}</span>
+        </a>
+      ))}
+    </div>
+  )}
+</BaseLayout>

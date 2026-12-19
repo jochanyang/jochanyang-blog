@@ -1,0 +1,70 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { formatDate, getAllPostsSorted, getYear, type PostEntry } from "../../lib/blog";
+
+const allPosts = await getAllPostsSorted();
+const byYear = new Map<string, PostEntry[]>();
+for (const p of allPosts) {
+  const y = getYear(p.data.date);
+  if (!byYear.has(y)) byYear.set(y, []);
+  byYear.get(y)!.push(p);
+}
+const years = Array.from(byYear.keys()).sort((a, b) => b.localeCompare(a));
+---
+
+<BaseLayout title="아카이브" activeNav="archive">
+  <div class="mb-6">
+    <h1 class="text-2xl font-bold tracking-tight">아카이브</h1>
+    <p class="mt-0.5 text-sm text-muted-foreground">
+      총 {allPosts.length.toLocaleString()}개의 글 ({years[years.length - 1] || ""} – {years[0] || ""})
+    </p>
+  </div>
+
+  <!-- Year quick jump -->
+  <div class="mb-6 flex flex-wrap gap-1.5">
+    {years.map((y) => (
+      <a
+        href={`#year-${y}`}
+        class="rounded-lg border border-border bg-card px-2.5 py-1 text-xs tabular-nums hover:border-primary hover:text-primary transition-colors"
+      >
+        {y} ({byYear.get(y)!.length})
+      </a>
+    ))}
+  </div>
+
+  <div class="space-y-8">
+    {years.map((y) => {
+      const items = byYear.get(y)!;
+      return (
+        <section id={`year-${y}`} class="scroll-mt-20">
+          <h2 class="mb-3 flex items-baseline gap-2 border-b border-border pb-1.5 text-xl font-bold tabular-nums">
+            <span>{y}</span>
+            <span class="text-sm font-normal text-muted-foreground">{items.length}개</span>
+          </h2>
+          <ul class="divide-y divide-border/70">
+            {items.map((p) => (
+              <li class="py-2">
+                <a
+                  href={`/posts/${p.data.logNo}/`}
+                  class="group flex items-baseline gap-3 text-sm sm:text-[15px]"
+                >
+                  <time datetime={p.data.date} class="shrink-0 text-xs text-muted-foreground tabular-nums w-20">
+                    {formatDate(p.data.date)}
+                  </time>
+                  <span class="flex-1 text-foreground group-hover:text-primary transition-colors">
+                    {p.data.title}
+                  </span>
+                  {p.data.categoryName && (
+                    <span class="hidden sm:inline shrink-0 text-xs text-muted-foreground">
+                      {p.data.categoryName}
+                    </span>
+                  )}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      );
+    })}
+  </div>
+</BaseLayout>

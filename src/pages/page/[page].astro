@@ -1,0 +1,39 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import PostList from "../../components/PostList.astro";
+import Pagination from "../../components/Pagination.astro";
+import { getAllPostsSorted, PAGE_SIZE } from "../../lib/blog";
+
+export async function getStaticPaths() {
+  const allPosts = await getAllPostsSorted();
+  const totalPages = Math.ceil(allPosts.length / PAGE_SIZE);
+  const paths = [];
+  for (let p = 2; p <= totalPages; p++) {
+    const start = (p - 1) * PAGE_SIZE;
+    paths.push({
+      params: { page: String(p) },
+      props: {
+        posts: allPosts.slice(start, start + PAGE_SIZE),
+        currentPage: p,
+        totalPages,
+        totalCount: allPosts.length,
+      },
+    });
+  }
+  return paths;
+}
+
+const { posts, currentPage, totalPages, totalCount } = Astro.props;
+---
+
+<BaseLayout title={`전체 글 (${currentPage}/${totalPages})`} activeNav="home">
+  <div class="mb-5">
+    <h1 class="text-2xl font-bold tracking-tight">전체 글</h1>
+    <p class="mt-0.5 text-sm text-muted-foreground">
+      총 {totalCount.toLocaleString()}개 중 {currentPage} / {totalPages} 페이지
+    </p>
+  </div>
+
+  <PostList posts={posts} />
+  <Pagination currentPage={currentPage} totalPages={totalPages} baseUrl="" usePageSegment={true} />
+</BaseLayout>

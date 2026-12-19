@@ -1,0 +1,48 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+---
+
+<BaseLayout title="검색" activeNav="search">
+  <div class="mb-6">
+    <h1 class="text-2xl font-bold tracking-tight">검색</h1>
+    <p class="mt-0.5 text-sm text-muted-foreground">
+      제목, 본문, 카테고리, 태그 전체에서 빠르게 검색합니다.
+    </p>
+  </div>
+
+  <div class="rounded-xl border border-border bg-card p-5">
+    <div id="search"></div>
+  </div>
+
+  <link rel="stylesheet" href="/pagefind/pagefind-ui.css" />
+  <script is:inline src="/pagefind/pagefind-ui.js"></script>
+  <script is:inline>
+    window.addEventListener("DOMContentLoaded", () => {
+      if (typeof PagefindUI === "undefined") {
+        const el = document.getElementById("search");
+        if (el) {
+          el.textContent = "검색 인덱스를 불러오지 못했습니다. 빌드 및 Pagefind 인덱싱 후 다시 시도해 주세요.";
+        }
+        return;
+      }
+      new PagefindUI({
+        element: "#search",
+        showSubResults: true,
+        showImages: false,
+        translations: {
+          placeholder: "검색어를 입력하세요 (예: nginx, docker, 광주...)",
+          clear_search: "지우기",
+          load_more: "더 보기",
+          search_label: "블로그 검색",
+          filters_label: "필터",
+          zero_results: "'[SEARCH_TERM]'에 대한 검색 결과가 없습니다.",
+          many_results: "'[SEARCH_TERM]' 검색 결과 [COUNT]건",
+          one_result: "'[SEARCH_TERM]' 검색 결과 1건",
+          searching: "'[SEARCH_TERM]' 검색 중...",
+        },
+      });
+      const input = document.querySelector("#search input");
+      input?.focus();
+    });
+  </script>
+</BaseLayout>

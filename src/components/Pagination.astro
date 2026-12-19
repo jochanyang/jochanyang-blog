@@ -1,0 +1,67 @@
+---
+interface Props {
+  currentPage: number;
+  totalPages: number;
+  baseUrl: string; // e.g. "" for root (/ and /page/2/) or "/categories/89"
+  usePageSegment?: boolean; // true -> /page/2/, false -> /2/
+}
+
+const { currentPage, totalPages, baseUrl, usePageSegment = false } = Astro.props;
+
+function pageHref(p: number): string {
+  const cleanBase = baseUrl.replace(/\/+$/, "");
+  if (p <= 1) return cleanBase ? `${cleanBase}/` : "/";
+  return usePageSegment ? `${cleanBase}/page/${p}/` : `${cleanBase}/${p}/`;
+}
+
+const pages: (number | "...")[] = [];
+if (totalPages <= 7) {
+  for (let i = 1; i <= totalPages; i++) pages.push(i);
+} else {
+  pages.push(1);
+  if (currentPage > 3) pages.push("...");
+  const start = Math.max(2, currentPage - 1);
+  const end = Math.min(totalPages - 1, currentPage + 1);
+  for (let i = start; i <= end; i++) pages.push(i);
+  if (currentPage < totalPages - 2) pages.push("...");
+  pages.push(totalPages);
+}
+---
+
+{totalPages > 1 && (
+  <nav aria-label="페이지네이션" class="mt-8 flex flex-wrap items-center justify-center gap-1.5 text-sm">
+    {currentPage > 1 && (
+      <a
+        href={pageHref(currentPage - 1)}
+        class="rounded-lg border border-border px-3 py-1.5 hover:bg-muted transition-colors"
+      >
+        이전
+      </a>
+    )}
+    {pages.map((p) =>
+      p === "..." ? (
+        <span class="px-2 text-muted-foreground">…</span>
+      ) : (
+        <a
+          href={pageHref(p)}
+          aria-current={p === currentPage ? "page" : undefined}
+          class={`min-w-[2.2rem] rounded-lg px-2.5 py-1.5 text-center tabular-nums transition-colors ${
+            p === currentPage
+              ? "bg-primary font-semibold text-primary-foreground"
+              : "border border-border hover:bg-muted"
+          }`}
+        >
+          {p}
+        </a>
+      )
+    )}
+    {currentPage < totalPages && (
+      <a
+        href={pageHref(currentPage + 1)}
+        class="rounded-lg border border-border px-3 py-1.5 hover:bg-muted transition-colors"
+      >
+        다음
+      </a>
+    )}
+  </nav>
+)}

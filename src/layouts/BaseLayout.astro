@@ -1,0 +1,226 @@
+---
+import "../styles/global.css";
+import CategorySidebar from "../components/CategorySidebar.astro";
+import { buildCategoryTree, getAllPostsSorted } from "../lib/blog";
+
+interface Props {
+  title: string;
+  description?: string;
+  activeCategoryNo?: string;
+  activeNav?: "home" | "categories" | "archive" | "tags" | "search";
+  showSidebar?: boolean;
+}
+
+const {
+  title,
+  description = "조찬양의 개발 기록, 프로젝트, 일상 아카이브",
+  activeCategoryNo = "",
+  activeNav = "home",
+  showSidebar = true,
+} = Astro.props;
+
+const allPosts = await getAllPostsSorted();
+const { tree } = buildCategoryTree(allPosts);
+const pageTitle = title === "조찬양 블로그" ? title : `${title} | 조찬양 블로그`;
+const year = new Date().getFullYear();
+
+const navItems = [
+  { key: "home", label: "글", href: "/" },
+  { key: "categories", label: "카테고리", href: "/categories/" },
+  { key: "archive", label: "아카이브", href: "/archive/" },
+  { key: "tags", label: "태그", href: "/tags/" },
+  { key: "search", label: "검색", href: "/search/" },
+] as const;
+---
+
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{pageTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="alternate" type="application/rss+xml" title="조찬양 블로그 RSS" href="/rss.xml" />
+    <slot name="head" />
+    <script is:inline>
+      (function () {
+        try {
+          const saved = localStorage.getItem("blog-theme");
+          const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+          if (saved === "dark" || (!saved && prefersDark)) {
+            document.documentElement.classList.add("dark");
+          }
+        } catch {}
+      })();
+    </script>
+  </head>
+  <body class="bg-background text-foreground">
+    <!-- Header -->
+    <header class="sticky top-0 z-30 border-b border-border bg-background/90 backdrop-blur">
+      <div class="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+        <div class="flex items-center gap-3 min-w-0">
+          {showSidebar && (
+            <button
+              id="mobile-menu-btn"
+              type="button"
+              aria-label="카테고리 메뉴 열기"
+              class="lg:hidden rounded-lg border border-border p-1.5 hover:bg-muted transition-colors"
+            >
+              <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+              </svg>
+            </button>
+          )}
+          <a href="/" class="truncate text-lg font-bold tracking-tight text-foreground hover:text-primary transition-colors">
+            조찬양 블로그
+          </a>
+        </div>
+
+        <nav aria-label="주요 메뉴" class="hidden md:flex items-center gap-1 text-sm">
+          {navItems.map((item) => (
+            <a
+              href={item.href}
+              class={`rounded-lg px-2.5 py-1.5 transition-colors ${
+                activeNav === item.key
+                  ? "bg-primary/10 font-semibold text-primary"
+                  : "text-muted-foreground hover:bg-muted hover:text-foreground"
+              }`}
+            >
+              {item.label}
+            </a>
+          ))}
+          <a
+            href="https://www.jochanyang.com"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="ml-1 rounded-lg px-2.5 py-1.5 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+          >
+            Home ↗
+          </a>
+        </nav>
+
+        <div class="flex items-center gap-1.5">
+          <a
+            href="/search/"
+            aria-label="검색"
+            class="md:hidden rounded-lg border border-border p-1.5 hover:bg-muted transition-colors"
+          >
+            <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+            </svg>
+          </a>
+          <button
+            id="theme-toggle"
+            type="button"
+            aria-label="테마 전환"
+            class="rounded-lg border border-border p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+          >
+            <svg class="h-4 w-4 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+            </svg>
+            <svg class="h-4 w-4 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobile secondary nav -->
+      <div class="flex md:hidden items-center gap-1 overflow-x-auto border-t border-border px-4 py-1.5 text-xs">
+        {navItems.map((item) => (
+          <a
+            href={item.href}
+            class={`shrink-0 rounded-md px-2.5 py-1 transition-colors ${
+              activeNav === item.key
+                ? "bg-primary/10 font-semibold text-primary"
+                : "text-muted-foreground hover:bg-muted"
+            }`}
+          >
+            {item.label}
+          </a>
+        ))}
+        <a
+          href="https://www.jochanyang.com"
+          class="shrink-0 rounded-md px-2.5 py-1 text-muted-foreground hover:bg-muted"
+        >
+          Home ↗
+        </a>
+      </div>
+    </header>
+
+    <!-- Mobile Category Drawer -->
+    {showSidebar && (
+      <div id="mobile-drawer" class="fixed inset-0 z-40 hidden lg:hidden">
+        <div id="mobile-drawer-backdrop" class="absolute inset-0 bg-black/50"></div>
+        <aside class="relative z-10 h-full w-72 max-w-[82vw] overflow-y-auto border-r border-border bg-background p-4 shadow-xl">
+          <div class="mb-4 flex items-center justify-between border-b border-border pb-2">
+            <span class="font-semibold">메뉴</span>
+            <button id="mobile-drawer-close" type="button" aria-label="닫기" class="rounded-md p-1 hover:bg-muted">
+              ✕
+            </button>
+          </div>
+          <CategorySidebar tree={tree} totalPosts={allPosts.length} activeCategoryNo={activeCategoryNo} />
+        </aside>
+      </div>
+    )}
+
+    <!-- Main Container -->
+    <div class="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+      {showSidebar ? (
+        <div class="grid grid-cols-1 gap-8 lg:grid-cols-[230px_minmax(0,1fr)]">
+          <aside class="hidden lg:block">
+            <div class="sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto pr-2">
+              <CategorySidebar tree={tree} totalPosts={allPosts.length} activeCategoryNo={activeCategoryNo} />
+            </div>
+          </aside>
+          <main class="min-w-0">
+            <slot />
+          </main>
+        </div>
+      ) : (
+        <main class="min-w-0">
+          <slot />
+        </main>
+      )}
+    </div>
+
+    <!-- Footer -->
+    <footer class="mt-16 border-t border-border py-8 text-center text-sm text-muted-foreground">
+      <div class="mx-auto max-w-6xl px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
+        <p>© {year} JOCHANYANG · 총 {allPosts.length.toLocaleString()}개의 글</p>
+        <div class="flex items-center gap-4">
+          <a href="/archive/" class="hover:text-foreground transition-colors">아카이브</a>
+          <a href="/search/" class="hover:text-foreground transition-colors">검색</a>
+          <a href="/rss.xml" class="hover:text-foreground transition-colors">RSS</a>
+          <a href="https://blog.naver.com/jochanyang" target="_blank" rel="noopener noreferrer" class="hover:text-foreground transition-colors">
+            네이버 블로그 ↗
+          </a>
+        </div>
+      </div>
+    </footer>
+
+    <script is:inline>
+      // Theme toggle
+      document.getElementById("theme-toggle")?.addEventListener("click", () => {
+        const isDark = document.documentElement.classList.toggle("dark");
+        try {
+          localStorage.setItem("blog-theme", isDark ? "dark" : "light");
+        } catch {}
+      });
+
+      // Mobile drawer
+      const drawer = document.getElementById("mobile-drawer");
+      const openBtn = document.getElementById("mobile-menu-btn");
+      const closeBtn = document.getElementById("mobile-drawer-close");
+      const backdrop = document.getElementById("mobile-drawer-backdrop");
+      function setDrawer(open) {
+        if (!drawer) return;
+        drawer.classList.toggle("hidden", !open);
+        document.body.style.overflow = open ? "hidden" : "";
+      }
+      openBtn?.addEventListener("click", () => setDrawer(true));
+      closeBtn?.addEventListener("click", () => setDrawer(false));
+      backdrop?.addEventListener("click", () => setDrawer(false));
+    </script>
+  </body>
+</html>

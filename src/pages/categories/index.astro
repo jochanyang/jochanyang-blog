@@ -1,0 +1,47 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { buildCategoryTree, getAllPostsSorted } from "../../lib/blog";
+
+const allPosts = await getAllPostsSorted();
+const { tree } = buildCategoryTree(allPosts);
+---
+
+<BaseLayout title="카테고리" activeNav="categories">
+  <div class="mb-6">
+    <h1 class="text-2xl font-bold tracking-tight">카테고리</h1>
+    <p class="mt-0.5 text-sm text-muted-foreground">
+      전체 {allPosts.length.toLocaleString()}개의 글
+    </p>
+  </div>
+
+  <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+    {tree.map((node) => (
+      <div class="rounded-xl border border-border bg-card p-5">
+        <a
+          href={`/categories/${node.categoryNo}/`}
+          class="flex items-center justify-between text-lg font-semibold hover:text-primary transition-colors"
+        >
+          <span>{node.categoryName}</span>
+          <span class="rounded-full bg-secondary px-2.5 py-0.5 text-xs font-medium text-muted-foreground tabular-nums">
+            {node.totalCount}
+          </span>
+        </a>
+        {node.children.length > 0 && (
+          <ul class="mt-3 space-y-1.5 border-t border-border pt-3 text-sm">
+            {node.children.map((ch) => (
+              <li>
+                <a
+                  href={`/categories/${ch.categoryNo}/`}
+                  class="flex items-center justify-between text-muted-foreground hover:text-primary transition-colors"
+                >
+                  <span>{ch.categoryName}</span>
+                  <span class="text-xs tabular-nums">{ch.actualCount}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    ))}
+  </div>
+</BaseLayout>
