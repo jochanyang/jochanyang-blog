@@ -41,6 +41,14 @@ const navItems = [
     <title>{pageTitle}</title>
     <meta name="description" content={description} />
     <link rel="alternate" type="application/rss+xml" title="조찬양 블로그 RSS" href="/rss.xml" />
+    <!-- Google Analytics (GA4) -->
+    <script is:inline async src="https://www.googletagmanager.com/gtag/js?id=G-V78LD6JKXV"></script>
+    <script is:inline>
+      window.dataLayer = window.dataLayer || [];
+      function gtag() { dataLayer.push(arguments); }
+      gtag("js", new Date());
+      gtag("config", "G-V78LD6JKXV");
+    </script>
     <slot name="head" />
     <script is:inline>
       (function () {
