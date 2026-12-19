@@ -32,6 +32,9 @@ const Content = rendered?.Content;
   description={post.data.excerpt || post.data.title}
   activeCategoryNo={post.data.categoryNo}
   activeNav="home"
+  ogType="article"
+  ogImage={post.data.thumbnail}
+  publishedTime={post.data.date}
 >
   <article data-pagefind-body class="rounded-xl border border-border bg-card p-5 sm:p-8">
     <!-- Hidden Pagefind metadata for boosting category/tag searches -->

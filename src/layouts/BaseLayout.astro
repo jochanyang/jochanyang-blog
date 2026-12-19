@@ -9,6 +9,10 @@ interface Props {
   activeCategoryNo?: string;
   activeNav?: "home" | "categories" | "archive" | "tags" | "search";
   showSidebar?: boolean;
+  ogType?: "website" | "article";
+  ogImage?: string | null;
+  noindex?: boolean;
+  publishedTime?: string;
 }
 
 const {
@@ -17,7 +21,15 @@ const {
   activeCategoryNo = "",
   activeNav = "home",
   showSidebar = true,
+  ogType = "website",
+  ogImage = null,
+  noindex = false,
+  publishedTime,
 } = Astro.props;
+
+const siteBase = Astro.site || new URL("https://blog.jochanyang.com");
+const canonicalUrl = new URL(Astro.url.pathname, siteBase).toString();
+const ogImageUrl = ogImage ? new URL(ogImage, siteBase).toString() : null;
 
 const allPosts = await getAllPostsSorted();
 const { tree } = buildCategoryTree(allPosts);
@@ -40,6 +52,15 @@ const navItems = [
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{pageTitle}</title>
     <meta name="description" content={description} />
+    <link rel="canonical" href={canonicalUrl} />
+    {noindex && <meta name="robots" content="noindex, follow" />}
+    <meta property="og:site_name" content="조찬양 블로그" />
+    <meta property="og:type" content={ogType} />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    {ogImageUrl && <meta property="og:image" content={ogImageUrl} />}
+    {publishedTime && <meta property="article:published_time" content={publishedTime} />}
     <link rel="alternate" type="application/rss+xml" title="조찬양 블로그 RSS" href="/rss.xml" />
     <!-- Google Analytics (GA4) -->
     <script is:inline async src="https://www.googletagmanager.com/gtag/js?id=G-V78LD6JKXV"></script>
