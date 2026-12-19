@@ -11,6 +11,11 @@ DEPLOY_DIR="/home/djo/docker/volumes/nginx/html/blog"
 
 cd "$ROOT"
 
+if [ -d "${BLOG_DATA_DIR:-/home/djo/data/blog}" ] && [ -x "$ROOT/scripts/link-data.sh" ]; then
+    echo "[0/4] Linking runtime data from ${BLOG_DATA_DIR:-/home/djo/data/blog} ..."
+    bash "$ROOT/scripts/link-data.sh"
+fi
+
 echo "[1/4] Astro build..."
 npm run build
 
