@@ -30,4 +30,20 @@ const posts = allPosts.slice(0, PAGE_SIZE);
 
   <PostList posts={posts} />
   <Pagination currentPage={1} totalPages={totalPages} baseUrl="" usePageSegment={true} />
+
+  <script is:inline>
+    (function () {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        if (params.has("v")) {
+          // 브라우저에 남아있는 '/' 301 영구 리다이렉트 캐시를 200 OK로 덮어씀
+          fetch("/", { cache: "reload", credentials: "same-origin" }).catch(() => {});
+          params.delete("v");
+          const qs = params.toString();
+          const clean = window.location.pathname + (qs ? "?" + qs : "") + window.location.hash;
+          window.history.replaceState(null, "", clean);
+        }
+      } catch {}
+    })();
+  </script>
 </BaseLayout>
