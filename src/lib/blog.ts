@@ -86,7 +86,7 @@ export function buildCategoryTree(posts: PostEntry[]): {
 export function tagToSlug(tag: string): string {
   const normalized = tag.trim().toLowerCase();
   const safe = normalized
-    .replace(/[\s/\\?%*:|"<>#&+=]+/g, "-")
+    .replace(/[\s/\\?%*:|"<>#&+=.~]+/g, "-")
     .replace(/^-+|-+$/g, "")
     .slice(0, 60);
   const hash = crypto.createHash("sha1").update(normalized).digest("hex").slice(0, 8);
