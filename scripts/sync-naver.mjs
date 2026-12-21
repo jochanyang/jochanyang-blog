@@ -167,7 +167,17 @@ function safeDecodeTitle(raw) {
   }
 }
 
-function parseNaverDate(raw, fallbackRaw = "") {
+function formatKstMinute(ms) {
+  const kst = new Date(ms + 9 * 3600 * 1000);
+  const y = kst.getUTCFullYear();
+  const mo = String(kst.getUTCMonth() + 1).padStart(2, "0");
+  const d = String(kst.getUTCDate()).padStart(2, "0");
+  const hh = String(kst.getUTCHours()).padStart(2, "0");
+  const mm = String(kst.getUTCMinutes()).padStart(2, "0");
+  return `${y}-${mo}-${d}T${hh}:${mm}:00+09:00`;
+}
+
+function parseNaverDate(raw, fallbackRaw = "", epochMs = "") {
   const candidates = [raw, fallbackRaw].filter(Boolean);
   for (const s of candidates) {
     const m = s.match(/(\d{4})\.\s*(\d{1,2})\.\s*(\d{1,2})\.?(?:\s+(\d{1,2}):(\d{2}))?/);
@@ -179,6 +189,24 @@ function parseNaverDate(raw, fallbackRaw = "") {
       const mm = (m[5] || "00").padStart(2, "0");
       return `${y}-${mo}-${d}T${hh}:${mm}:00+09:00`;
     }
+  }
+  if (epochMs && /^\d{10,13}$/.test(String(epochMs).trim())) {
+    const n = Number(String(epochMs).trim());
+    const ms = n < 1e12 ? n * 1000 : n;
+    if (Number.isFinite(ms) && ms > 946684800000) {
+      return formatKstMinute(ms);
+    }
+  }
+  const nowMs = Date.now();
+  for (const s of candidates) {
+    if (/방금\s*전/.test(s)) return formatKstMinute(nowMs);
+    const msSec = s.match(/(\d+)\s*초\s*전/);
+    if (msSec) return formatKstMinute(nowMs - Number(msSec[1]) * 1000);
+    const msMin = s.match(/(\d+)\s*분\s*전/);
+    if (msMin) return formatKstMinute(nowMs - Number(msMin[1]) * 60000);
+    const msHr = s.match(/(\d+)\s*시간\s*전/);
+    if (msHr) return formatKstMinute(nowMs - Number(msHr[1]) * 3600000);
+    if (/^어제/.test(s.trim())) return formatKstMinute(nowMs - 86400000);
   }
   return "1970-01-01T00:00:00+09:00";
 }
@@ -1050,7 +1078,10 @@ async function processPost(item, catMap, { forceOverwrite = OPT_FORCE } = {}) {
     $("p.blog_date .txt").first().text().trim() ||
     $("p.se_date").first().text().trim() ||
     "";
-  const date = parseNaverDate(rawDate, item.addDate);
+  const epochAttr = $("[addDate], [adddate]").first().attr("addDate") ||
+    $("[addDate], [adddate]").first().attr("adddate") || "";
+  const epochMatch = epochAttr || (html.match(/\baddDate=["'](\d{10,13})["']/i) || [])[1] || "";
+  const date = parseNaverDate(rawDate, item.addDate, epochMatch);
 
   const tags = extractTags($, html);
 
