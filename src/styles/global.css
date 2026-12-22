@@ -2,36 +2,59 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* 디자인 기준: www.jochanyang.com (jochanyang-www app/globals.css) 과 같은 색·글꼴·배경·카드를 쓴다 */
 :root {
-  --background: oklch(1 0 0);
+  color-scheme: light;
+  --ink: 15 18 30; /* 글자·선·반투명 면의 기준색 (R G B) */
+  --page-card-top: rgb(255 255 255 / 0.9);
+  --page-card-bottom: rgb(255 255 255 / 0.6);
+  --page-card-shadow: 0 1px 2px rgb(15 18 30 / 0.04), 0 4px 16px -8px rgb(15 18 30 / 0.08);
+  --page-glow-a: oklch(0.7 0.14 270 / 0.22);
+  --page-glow-b: oklch(0.8 0.1 200 / 0.25);
+  --page-dot: rgb(15 18 30 / 0.08);
+  --subtle: oklch(0.54 0.005 270);
+  --background: oklch(0.985 0.003 270);
   --foreground: oklch(0.15 0 0);
-  --card: oklch(0.99 0 0);
+  --card: oklch(1 0 0);
   --card-foreground: oklch(0.15 0 0);
   --primary: oklch(0.45 0.15 240);
   --primary-foreground: oklch(0.98 0 0);
-  --secondary: oklch(0.955 0 0);
+  --secondary: oklch(0.95 0 0);
   --secondary-foreground: oklch(0.15 0 0);
-  --muted: oklch(0.955 0 0);
-  --muted-foreground: oklch(0.46 0 0);
+  --muted: oklch(0.95 0 0);
+  --muted-foreground: oklch(0.45 0 0);
   --border: oklch(0.9 0 0);
+  --ring: oklch(0.45 0.15 240);
   --radius: 0.75rem;
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.97 0 0);
-  --card: oklch(0.185 0 0);
-  --card-foreground: oklch(0.97 0 0);
-  --primary: oklch(0.68 0.15 240);
-  --primary-foreground: oklch(0.14 0 0);
-  --secondary: oklch(0.24 0 0);
-  --secondary-foreground: oklch(0.97 0 0);
-  --muted: oklch(0.23 0 0);
-  --muted-foreground: oklch(0.68 0 0);
-  --border: oklch(0.29 0 0);
+  color-scheme: dark;
+  --ink: 255 255 255;
+  --page-card-top: rgb(255 255 255 / 0.045);
+  --page-card-bottom: rgb(255 255 255 / 0.015);
+  --page-card-shadow: none;
+  --page-glow-a: oklch(0.55 0.18 270 / 0.22);
+  --page-glow-b: oklch(0.6 0.15 200 / 0.14);
+  --page-dot: rgb(255 255 255 / 0.07);
+  --subtle: oklch(0.55 0.005 270);
+  --background: oklch(0.13 0.005 270);
+  --foreground: oklch(0.98 0 0);
+  --card: oklch(0.2 0 0);
+  --card-foreground: oklch(0.98 0 0);
+  --primary: oklch(0.65 0.15 240);
+  --primary-foreground: oklch(0.15 0 0);
+  --secondary: oklch(0.25 0 0);
+  --secondary-foreground: oklch(0.98 0 0);
+  --muted: oklch(0.25 0 0);
+  --muted-foreground: oklch(0.65 0 0);
+  --border: oklch(0.3 0 0);
+  --ring: oklch(0.65 0.15 240);
 }
 
 @theme inline {
+  --font-sans: "Geist Variable", "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, "SFMono-Regular", monospace;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -42,23 +65,132 @@
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
+  --color-subtle: var(--subtle);
+  --color-soft: rgb(var(--ink) / 0.06);
+  --color-line: rgb(var(--ink) / 0.08);
   --color-border: var(--border);
+  --color-ring: var(--ring);
 }
 
 html {
   background-color: var(--background);
   color: var(--foreground);
-  font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Segoe UI",
-    "Noto Sans KR", "Malgun Gothic", sans-serif;
+  font-family: var(--font-sans);
   scroll-behavior: smooth;
 }
 
 body {
   min-height: 100vh;
-  background-color: var(--background);
   color: var(--foreground);
   line-height: 1.65;
   -webkit-font-smoothing: antialiased;
+}
+
+/* ---------- www 공통 요소 ---------- */
+
+@layer components {
+/* 배경: 은은한 빛 + 점 격자 (화면에 고정) */
+.page-bg {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(40rem 28rem at 12% -10%, var(--page-glow-a), transparent 70%),
+    radial-gradient(36rem 26rem at 100% 110%, var(--page-glow-b), transparent 70%);
+}
+.page-bg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(var(--page-dot) 1px, transparent 1px);
+  background-size: 22px 22px;
+  mask-image: radial-gradient(ellipse 70% 60% at 50% 40%, #000 30%, transparent 100%);
+}
+
+/* 프로필 그림 테두리 */
+.avatar-ring {
+  display: inline-flex;
+  border-radius: 9999px;
+  padding: 2px;
+  background: conic-gradient(from 180deg, #a5b4fc, #38bdf8, #34d399, #fbbf24, #f472b6, #a5b4fc);
+}
+
+/* 카드 면 */
+.surface {
+  border-radius: 1rem;
+  border: 1px solid rgb(var(--ink) / 0.08);
+  background: linear-gradient(180deg, var(--page-card-top), var(--page-card-bottom));
+  box-shadow: var(--page-card-shadow);
+}
+.surface-link {
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.35s, box-shadow 0.35s;
+}
+.surface-link:hover,
+.surface-link:focus-visible {
+  transform: translateY(-2px);
+  border-color: rgb(var(--ink) / 0.18);
+  box-shadow: 0 12px 40px -18px rgb(var(--ink) / 0.35);
+  outline: none;
+}
+
+/* 섹션 이름: 모노 대문자 + 옆으로 흐려지는 선 */
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  color: var(--subtle);
+}
+.eyebrow::after {
+  content: "";
+  height: 1px;
+  flex: 1;
+  background: linear-gradient(to right, var(--border), transparent);
+}
+
+/* 테마 전환 버튼 (www 와 같은 시스템/라이트/다크 3단) */
+.theme-switch {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 9999px;
+  border: 1px solid var(--border);
+  background: var(--page-card-top);
+  box-shadow: var(--page-card-shadow);
+  visibility: hidden;
+}
+.theme-js .theme-switch { visibility: visible; }
+.theme-switch button {
+  display: inline-flex;
+  height: 1.75rem;
+  width: 1.75rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  color: var(--subtle);
+  cursor: pointer;
+  transition: color 0.2s, background 0.2s;
+}
+.theme-switch button:hover { color: var(--foreground); }
+.theme-switch button[aria-pressed="true"] {
+  color: var(--foreground);
+  background: rgb(var(--ink) / 0.08);
+}
+.theme-switch button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+.theme-switch svg { width: 0.875rem; height: 0.875rem; }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .surface-link, .theme-switch button { transition: none; }
 }
 
 /* Shiki dual theme support */

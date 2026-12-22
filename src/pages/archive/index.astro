@@ -14,7 +14,8 @@ const years = Array.from(byYear.keys()).sort((a, b) => b.localeCompare(a));
 
 <BaseLayout title="아카이브" activeNav="archive">
   <div class="mb-6">
-    <h1 class="text-2xl font-bold tracking-tight">아카이브</h1>
+    <p class="eyebrow">Archive</p>
+    <h1 class="text-3xl font-bold tracking-tight">아카이브</h1>
     <p class="mt-0.5 text-sm text-muted-foreground">
       총 {allPosts.length.toLocaleString()}개의 글 ({years[years.length - 1] || ""} – {years[0] || ""})
     </p>
@@ -25,7 +26,7 @@ const years = Array.from(byYear.keys()).sort((a, b) => b.localeCompare(a));
     {years.map((y) => (
       <a
         href={`#year-${y}`}
-        class="rounded-lg border border-border bg-card px-2.5 py-1 text-xs tabular-nums hover:border-primary hover:text-primary transition-colors"
+        class="rounded-full border border-line bg-card/60 px-2.5 py-1 font-mono text-[11px] tabular-nums hover:border-primary hover:text-primary transition-colors"
       >
         {y} ({byYear.get(y)!.length})
       </a>

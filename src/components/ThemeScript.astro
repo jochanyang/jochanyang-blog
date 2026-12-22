@@ -1,0 +1,73 @@
+---
+// 화면 테마: www.jochanyang.com 과 같은 방식 (localStorage 'theme' = system | light | dark, <html class="dark">)
+// 첫 화면을 그리기 전에 적용해야 깜빡이지 않으므로 <head> 안에 inline 으로 넣는다.
+interface Props {
+  /** 예전 저장 키 (있으면 'theme' 으로 옮긴다) */
+  legacyKey?: string;
+}
+const { legacyKey = "" } = Astro.props;
+---
+<meta name="theme-color" content="#f9f9fb" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#0b0b0f" media="(prefers-color-scheme: dark)" />
+<script is:inline define:vars={{ legacyKey }}>
+  (function () {
+    var d = document.documentElement;
+    var KEY = "theme";
+    var mq = window.matchMedia("(prefers-color-scheme: dark)");
+    try {
+      var old = legacyKey && localStorage.getItem(legacyKey);
+      if (old) {
+        if (!localStorage.getItem(KEY) && (old === "dark" || old === "light")) localStorage.setItem(KEY, old);
+        localStorage.removeItem(legacyKey);
+      }
+    } catch (e) {}
+    function pref() {
+      try {
+        var v = localStorage.getItem(KEY);
+        return v === "light" || v === "dark" ? v : "system";
+      } catch (e) {
+        return "system";
+      }
+    }
+    // 저장소가 막힌 브라우저에서도 이 페이지 안에서는 전환되도록 현재 선택을 메모리에도 둔다
+    var cur = pref();
+    function apply() {
+      var p = cur;
+      var dark = p === "dark" || (p === "system" && mq.matches);
+      d.classList.toggle("dark", dark);
+      d.classList.add("theme-js");
+      d.style.colorScheme = dark ? "dark" : "light";
+      document.querySelectorAll('meta[name="theme-color"]').forEach(function (m) {
+        m.setAttribute("content", dark ? "#0b0b0f" : "#f9f9fb");
+      });
+      document.querySelectorAll("[data-theme-value]").forEach(function (b) {
+        b.setAttribute("aria-pressed", String(b.getAttribute("data-theme-value") === p));
+      });
+    }
+    function set(v) {
+      cur = v === "light" || v === "dark" ? v : "system";
+      try {
+        if (v === "system") localStorage.removeItem(KEY);
+        else localStorage.setItem(KEY, v);
+      } catch (e) {}
+      // 전환 순간에는 전환 효과를 끈다 (www 의 disableTransitionOnChange 와 같음)
+      var st = document.createElement("style");
+      st.textContent = "*,*::before,*::after{transition:none!important}";
+      document.head.appendChild(st);
+      apply();
+      window.getComputedStyle(document.body).opacity;
+      setTimeout(function () { st.remove(); }, 1);
+    }
+    apply();
+    mq.addEventListener("change", apply);
+    function resync() { cur = pref(); apply(); }
+    window.addEventListener("storage", function (e) { if (e.key === KEY || e.key === null) resync(); });
+    window.addEventListener("pageshow", function (e) { if (e.persisted) resync(); });
+    document.addEventListener("DOMContentLoaded", function () {
+      apply();
+      document.querySelectorAll("[data-theme-value]").forEach(function (b) {
+        b.addEventListener("click", function () { set(b.getAttribute("data-theme-value")); });
+      });
+    });
+  })();
+</script>

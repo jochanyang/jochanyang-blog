@@ -33,7 +33,7 @@ if (totalPages <= 7) {
     {currentPage > 1 && (
       <a
         href={pageHref(currentPage - 1)}
-        class="rounded-lg border border-border px-3 py-1.5 hover:bg-muted transition-colors"
+        class="rounded-full border border-line px-3.5 py-1.5 text-muted-foreground hover:bg-soft hover:text-foreground transition-colors"
       >
         이전
       </a>
@@ -45,10 +45,10 @@ if (totalPages <= 7) {
         <a
           href={pageHref(p)}
           aria-current={p === currentPage ? "page" : undefined}
-          class={`min-w-[2.2rem] rounded-lg px-2.5 py-1.5 text-center tabular-nums transition-colors ${
+          class={`min-w-[2.2rem] rounded-full px-2.5 py-1.5 text-center font-mono text-[13px] tabular-nums transition-colors ${
             p === currentPage
-              ? "bg-primary font-semibold text-primary-foreground"
-              : "border border-border hover:bg-muted"
+              ? "bg-foreground font-semibold text-background"
+              : "border border-line text-muted-foreground hover:bg-soft hover:text-foreground"
           }`}
         >
           {p}
@@ -58,7 +58,7 @@ if (totalPages <= 7) {
     {currentPage < totalPages && (
       <a
         href={pageHref(currentPage + 1)}
-        class="rounded-lg border border-border px-3 py-1.5 hover:bg-muted transition-colors"
+        class="rounded-full border border-line px-3.5 py-1.5 text-muted-foreground hover:bg-soft hover:text-foreground transition-colors"
       >
         다음
       </a>

@@ -1,9 +1,9 @@
 node_modules/
 dist/
 .astro/
-/media/
-/data/
-/src/content/posts/
+/media
+/data
+/src/content/posts
 /src/data/categories.json
 *.log
 .DS_Store

@@ -36,13 +36,13 @@ const Content = rendered?.Content;
   ogImage={post.data.thumbnail}
   publishedTime={post.data.date}
 >
-  <article data-pagefind-body class="rounded-xl border border-border bg-card p-5 sm:p-8">
+  <article data-pagefind-body class="surface p-5 sm:p-8">
     <!-- Hidden Pagefind metadata for boosting category/tag searches -->
     <span class="sr-only" data-pagefind-meta={`category:${post.data.categoryName}`}></span>
     <span class="sr-only" data-pagefind-meta={`date:${post.data.date.slice(0, 10)}`}></span>
 
     <!-- Breadcrumb -->
-    <div class="mb-3 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+    <div class="mb-3 flex flex-wrap items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.12em] text-subtle">
       <a href="/" class="hover:text-primary">전체 글</a>
       {post.data.parentCategoryNo && post.data.parentCategoryName && (
         <>
@@ -63,11 +63,11 @@ const Content = rendered?.Content;
     </div>
 
     <!-- Title & meta -->
-    <header class="mb-7 border-b border-border pb-5">
+    <header class="mb-7 border-b border-line pb-5">
       <h1 class="text-2xl sm:text-3xl font-bold leading-snug tracking-tight text-foreground">
         {post.data.title}
       </h1>
-      <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
+      <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-xs text-subtle">
         <time datetime={post.data.date} class="tabular-nums">
           {formatDateTime(post.data.date)}
         </time>
@@ -96,11 +96,11 @@ const Content = rendered?.Content;
 
     <!-- Tags -->
     {post.data.tags && post.data.tags.length > 0 && (
-      <div class="mt-8 flex flex-wrap gap-2 border-t border-border pt-5">
+      <div class="mt-8 flex flex-wrap gap-2 border-t border-line pt-5">
         {post.data.tags.map((tag) => (
           <a
             href={`/tags/${tagToSlug(tag)}/`}
-            class="rounded-full border border-border bg-secondary/60 px-3 py-1 text-xs font-medium text-foreground/85 hover:border-primary hover:text-primary transition-colors"
+            class="rounded-full border border-line bg-soft px-3 py-1 font-mono text-[11px] text-muted-foreground hover:text-foreground transition-colors"
           >
             #{tag}
           </a>
@@ -115,9 +115,9 @@ const Content = rendered?.Content;
       {newerPost && (
         <a
           href={`/posts/${newerPost.data.logNo}/`}
-          class="block h-full rounded-xl border border-border bg-card p-4 hover:border-primary transition-colors"
+          class="block h-full surface surface-link p-4"
         >
-          <div class="text-xs text-muted-foreground">← 최신 글</div>
+          <div class="font-mono text-[11px] uppercase tracking-[0.15em] text-subtle">← 최신 글</div>
           <div class="mt-1 line-clamp-1 font-medium text-foreground">{newerPost.data.title}</div>
         </a>
       )}
@@ -126,9 +126,9 @@ const Content = rendered?.Content;
       {olderPost && (
         <a
           href={`/posts/${olderPost.data.logNo}/`}
-          class="block h-full rounded-xl border border-border bg-card p-4 text-right hover:border-primary transition-colors"
+          class="block h-full surface surface-link p-4 text-right"
         >
-          <div class="text-xs text-muted-foreground">이전 글 →</div>
+          <div class="font-mono text-[11px] uppercase tracking-[0.15em] text-subtle">이전 글 →</div>
           <div class="mt-1 line-clamp-1 font-medium text-foreground">{olderPost.data.title}</div>
         </a>
       )}
