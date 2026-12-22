@@ -8,14 +8,15 @@ const buckets = buildTagBuckets(allPosts);
 
 <BaseLayout title="태그" activeNav="tags">
   <div class="mb-6">
-    <h1 class="text-2xl font-bold tracking-tight">태그</h1>
+    <p class="eyebrow">Tags</p>
+    <h1 class="text-3xl font-bold tracking-tight">태그</h1>
     <p class="mt-0.5 text-sm text-muted-foreground">
       총 {buckets.length.toLocaleString()}개의 태그
     </p>
   </div>
 
   {buckets.length === 0 ? (
-    <div class="rounded-xl border border-dashed border-border py-16 text-center text-muted-foreground">
+    <div class="rounded-2xl border border-dashed border-line py-16 text-center text-muted-foreground">
       등록된 태그가 없습니다.
     </div>
   ) : (
@@ -23,7 +24,7 @@ const buckets = buildTagBuckets(allPosts);
       {buckets.map((b) => (
         <a
           href={`/tags/${b.slug}/`}
-          class="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3.5 py-1.5 text-sm hover:border-primary hover:text-primary transition-colors"
+          class="inline-flex items-center gap-1.5 rounded-full border border-line bg-card/60 px-3.5 py-1.5 text-sm hover:border-primary hover:text-primary transition-colors"
         >
           <span>#{b.tag}</span>
           <span class="text-xs text-muted-foreground tabular-nums">{b.posts.length}</span>

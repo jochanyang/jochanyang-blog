@@ -12,14 +12,15 @@ const posts = allPosts.slice(0, PAGE_SIZE);
 <BaseLayout title="개발자 조찬양 💻 | 블로그" activeNav="home">
   <div class="mb-5 flex flex-wrap items-baseline justify-between gap-2">
     <div>
-      <h1 class="text-2xl font-bold tracking-tight">전체 글</h1>
+      <p class="eyebrow">Posts</p>
+    <h1 class="text-3xl font-bold tracking-tight">전체 글</h1>
       <p class="mt-0.5 text-sm text-muted-foreground">
         총 {allPosts.length.toLocaleString()}개의 기록
       </p>
     </div>
     <a
       href="/search/"
-      class="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-sm text-muted-foreground hover:border-primary hover:text-foreground transition-colors"
+      class="inline-flex items-center gap-1.5 rounded-full border border-line bg-card/60 px-3.5 py-1.5 text-sm text-muted-foreground hover:bg-soft hover:text-foreground transition-colors"
     >
       <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
         <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />

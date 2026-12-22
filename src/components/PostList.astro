@@ -9,24 +9,24 @@ const { posts } = Astro.props;
 ---
 
 {posts.length === 0 ? (
-  <div class="rounded-xl border border-dashed border-border py-16 text-center text-muted-foreground">
+  <div class="rounded-2xl border border-dashed border-line py-16 text-center text-muted-foreground">
     표시할 글이 없습니다.
   </div>
 ) : (
-  <div class="divide-y divide-border rounded-xl border border-border bg-card">
+  <div class="surface divide-y divide-line overflow-hidden">
     {posts.map((post) => {
       const catLabel = post.data.parentCategoryName
         ? `${post.data.parentCategoryName} › ${post.data.categoryName}`
         : post.data.categoryName || "미분류";
       return (
-        <article class="group p-4 sm:p-5 transition-colors hover:bg-muted/40">
+        <article class="group p-4 sm:p-5 transition-colors hover:bg-soft">
           <a href={`/posts/${post.data.logNo}/`} class="flex gap-4 items-start">
             <div class="min-w-0 flex-1">
               <div class="mb-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted-foreground">
-                <span class="inline-flex items-center rounded-md bg-secondary px-2 py-0.5 font-medium text-foreground/80">
+                <span class="inline-flex items-center rounded-full border border-line bg-soft px-2 py-0.5 font-medium text-foreground/80">
                   {catLabel}
                 </span>
-                <time datetime={post.data.date} class="tabular-nums">
+                <time datetime={post.data.date} class="font-mono text-[11px] text-subtle tabular-nums">
                   {formatDate(post.data.date)}
                 </time>
               </div>
@@ -41,13 +41,13 @@ const { posts } = Astro.props;
               {post.data.tags && post.data.tags.length > 0 && (
                 <div class="mt-2 flex flex-wrap gap-1.5">
                   {post.data.tags.slice(0, 5).map((tag) => (
-                    <span class="text-[11px] text-muted-foreground">#{tag}</span>
+                    <span class="font-mono text-[11px] text-subtle">#{tag}</span>
                   ))}
                 </div>
               )}
             </div>
             {post.data.thumbnail && (
-              <div class="shrink-0 overflow-hidden rounded-lg border border-border bg-muted w-20 h-20 sm:w-28 sm:h-24">
+              <div class="shrink-0 overflow-hidden rounded-xl border border-line bg-soft w-20 h-20 sm:w-28 sm:h-24">
                 <img
                   src={post.data.thumbnail}
                   alt=""

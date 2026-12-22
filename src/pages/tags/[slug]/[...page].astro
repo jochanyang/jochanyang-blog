@@ -40,7 +40,8 @@ const { tag, slug, posts, currentPage, totalPages, totalCount } = Astro.props;
     <div class="mb-1 text-xs text-muted-foreground">
       <a href="/tags/" class="hover:text-primary">태그</a>
     </div>
-    <h1 class="text-2xl font-bold tracking-tight">#{tag}</h1>
+    <p class="eyebrow">Tag</p>
+    <h1 class="text-3xl font-bold tracking-tight">#{tag}</h1>
     <p class="mt-0.5 text-sm text-muted-foreground">
       총 {totalCount.toLocaleString()}개의 글
       {totalPages > 1 ? ` · ${currentPage} / ${totalPages} 페이지` : ""}
