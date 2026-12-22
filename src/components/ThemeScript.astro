@@ -29,8 +29,10 @@ const { legacyKey = "" } = Astro.props;
         return "system";
       }
     }
+    // 저장소가 막힌 브라우저에서도 이 페이지 안에서는 전환되도록 현재 선택을 메모리에도 둔다
+    var cur = pref();
     function apply() {
-      var p = pref();
+      var p = cur;
       var dark = p === "dark" || (p === "system" && mq.matches);
       d.classList.toggle("dark", dark);
       d.classList.add("theme-js");
@@ -43,6 +45,7 @@ const { legacyKey = "" } = Astro.props;
       });
     }
     function set(v) {
+      cur = v === "light" || v === "dark" ? v : "system";
       try {
         if (v === "system") localStorage.removeItem(KEY);
         else localStorage.setItem(KEY, v);
@@ -57,8 +60,9 @@ const { legacyKey = "" } = Astro.props;
     }
     apply();
     mq.addEventListener("change", apply);
-    window.addEventListener("storage", function (e) { if (e.key === KEY || e.key === null) apply(); });
-    window.addEventListener("pageshow", function (e) { if (e.persisted) apply(); });
+    function resync() { cur = pref(); apply(); }
+    window.addEventListener("storage", function (e) { if (e.key === KEY || e.key === null) resync(); });
+    window.addEventListener("pageshow", function (e) { if (e.persisted) resync(); });
     document.addEventListener("DOMContentLoaded", function () {
       apply();
       document.querySelectorAll("[data-theme-value]").forEach(function (b) {
