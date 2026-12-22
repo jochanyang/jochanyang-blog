@@ -62,18 +62,12 @@ const navItems = [
     {ogImageUrl && <meta property="og:image" content={ogImageUrl} />}
     {publishedTime && <meta property="article:published_time" content={publishedTime} />}
     <link rel="alternate" type="application/rss+xml" title="개발자 조찬양💻 - 블로그 RSS" href="/rss.xml" />
-    <!-- Google Analytics (GA4) -->
-    <script is:inline async src="https://www.googletagmanager.com/gtag/js?id=G-V78LD6JKXV"></script>
+    <!-- Google Tag Manager: GA4 등 모든 태그는 GTM-PZ44TW8H 컨테이너에서 관리 (직접 넣은 gtag 는 중복 집계라 뺌) -->
+    <script is:inline async src="https://www.googletagmanager.com/gtm.js?id=GTM-PZ44TW8H"></script>
     <script is:inline>
       window.dataLayer = window.dataLayer || [];
       function gtag() { dataLayer.push(arguments); }
       gtag("js", new Date());
-      gtag("config", "G-V78LD6JKXV");
-    </script>
-    <!-- Google Tag Manager (같은 dataLayer 사용) -->
-    <script is:inline async src="https://www.googletagmanager.com/gtm.js?id=GTM-PZ44TW8H"></script>
-    <script is:inline>
-      window.dataLayer = window.dataLayer || [];
       window.dataLayer.push({ "gtm.start": new Date().getTime(), event: "gtm.js" });
     </script>
     <slot name="head" />
