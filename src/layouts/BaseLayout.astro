@@ -15,8 +15,10 @@ interface Props {
   publishedTime?: string;
 }
 
+const SITE_TITLE = "개발자 조찬양 💻 | 블로그";
+
 const {
-  title = "개발자 조찬양 💻",
+  title = SITE_TITLE,
   description = "개발자 조찬양의 일상 기록, 작업 메모 아카이브 💻",
   activeCategoryNo = "",
   activeNav = "home",
@@ -33,7 +35,7 @@ const ogImageUrl = ogImage ? new URL(ogImage, siteBase).toString() : null;
 
 const allPosts = await getAllPostsSorted();
 const { tree } = buildCategoryTree(allPosts);
-const pageTitle = title === "개발자 조찬양 💻 | 블로그" ? title : `${title} | 개발자 조찬양 💻 | 블로그`;
+const pageTitle = title === SITE_TITLE ? title : `${title} | ${SITE_TITLE}`;
 const year = new Date().getFullYear();
 
 const navItems = [
@@ -54,14 +56,14 @@ const navItems = [
     <meta name="description" content={description} />
     <link rel="canonical" href={canonicalUrl} />
     {noindex && <meta name="robots" content="noindex, follow" />}
-    <meta property="og:site_name" content="개발자 조찬양 💻 | 블로그" />
+    <meta property="og:site_name" content={SITE_TITLE} />
     <meta property="og:type" content={ogType} />
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonicalUrl} />
     {ogImageUrl && <meta property="og:image" content={ogImageUrl} />}
     {publishedTime && <meta property="article:published_time" content={publishedTime} />}
-    <link rel="alternate" type="application/rss+xml" title="개발자 조찬양 💻 | 블로그 RSS" href="/rss.xml" />
+    <link rel="alternate" type="application/rss+xml" title={`${SITE_TITLE} RSS`} href="/rss.xml" />
     <!-- Google Tag Manager: GA4 등 모든 태그는 GTM-PZ44TW8H 컨테이너에서 관리 (직접 넣은 gtag 는 중복 집계라 뺌) -->
     <script is:inline async src="https://www.googletagmanager.com/gtm.js?id=GTM-PZ44TW8H"></script>
     <script is:inline>
@@ -102,7 +104,7 @@ const navItems = [
             </button>
           )}
           <a href="/" class="truncate text-lg font-bold tracking-tight text-foreground hover:text-primary transition-colors">
-            개발자 조찬양 💻 | 블로그
+            {SITE_TITLE}
           </a>
         </div>
 
