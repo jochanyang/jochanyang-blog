@@ -4,7 +4,7 @@ import CategorySidebar from "../components/CategorySidebar.astro";
 import { buildCategoryTree, getAllPostsSorted } from "../lib/blog";
 
 interface Props {
-  title: string;
+  title?: string;
   description?: string;
   activeCategoryNo?: string;
   activeNav?: "home" | "categories" | "archive" | "tags" | "search";
@@ -16,7 +16,7 @@ interface Props {
 }
 
 const {
-  title: '개발자 조찬양 💻',
+  title = "개발자 조찬양 💻",
   description = "개발자 조찬양의 일상 기록, 작업 메모 아카이브 💻",
   activeCategoryNo = "",
   activeNav = "home",
