@@ -3,6 +3,8 @@ import rawCategories from "../data/categories.json";
 // 네이버 동기화가 categories.json 을 덮어쓰므로, 네이버 밖에서 온 카테고리(인스타그램 등)는 따로 둔다
 import extraCategories from "../data/extra-categories.json";
 import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
 
 export type PostEntry = CollectionEntry<"posts">;
 
@@ -22,8 +24,22 @@ export interface CategoryNode extends CategoryMeta {
 
 export const PAGE_SIZE = 20;
 
+/**
+ * 숨긴 글 목록: data/hidden.json 의 posts (관리 도구가 쓴다). 파일이 없거나 깨졌으면 숨긴 글 없음.
+ * 동기화가 지운 글을 다시 받아 오므로, 글 파일을 지우지 않고 목록으로 뺀다.
+ */
+export function getHiddenLogNos(): Set<string> {
+  try {
+    const raw = JSON.parse(fs.readFileSync(path.resolve("data/hidden.json"), "utf-8"));
+    return new Set(Array.isArray(raw?.posts) ? raw.posts.map(String) : []);
+  } catch {
+    return new Set();
+  }
+}
+
 export async function getAllPostsSorted(): Promise<PostEntry[]> {
-  const posts = await getCollection("posts");
+  const hidden = getHiddenLogNos();
+  const posts = (await getCollection("posts")).filter((p) => !hidden.has(String(p.data.logNo)));
   return posts.sort((a, b) => {
     const da = new Date(a.data.date).getTime() || 0;
     const db = new Date(b.data.date).getTime() || 0;
