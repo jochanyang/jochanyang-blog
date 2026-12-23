@@ -35,6 +35,8 @@ const Content = rendered?.Content;
   ogType="article"
   ogImage={post.data.thumbnail}
   publishedTime={post.data.date}
+  section={post.data.categoryName || undefined}
+  tags={post.data.tags || []}
 >
   <article data-pagefind-body class="surface p-5 sm:p-8">
     <!-- Hidden Pagefind metadata for boosting category/tag searches -->

@@ -17,6 +17,9 @@ interface Props {
   ogImage?: string | null;
   noindex?: boolean;
   publishedTime?: string;
+  /** 글 카테고리·태그 (article 메타·구조화 데이터용) */
+  section?: string;
+  tags?: string[];
 }
 
 const SITE_TITLE = "개발자 조찬양 💻 | 블로그";
@@ -31,11 +34,49 @@ const {
   ogImage = null,
   noindex = false,
   publishedTime,
+  section,
+  tags = [],
 } = Astro.props;
 
 const siteBase = Astro.site || new URL("https://blog.jochanyang.com");
 const canonicalUrl = new URL(Astro.url.pathname, siteBase).toString();
-const ogImageUrl = ogImage ? new URL(ogImage, siteBase).toString() : null;
+// 썸네일이 없으면 프로필 그림을 공유 이미지로 쓴다
+const DEFAULT_OG_IMAGE = "/profile_white-180x180.png";
+const ogImageUrl = new URL(ogImage || DEFAULT_OG_IMAGE, siteBase).toString();
+const twitterCard = ogImage ? "summary_large_image" : "summary";
+const siteUrl = new URL("/", siteBase).toString();
+const isHome = Astro.url.pathname === "/";
+
+// 검색엔진용 구조화 데이터: 글은 BlogPosting, 첫 화면은 Blog
+const author = { "@type": "Person", name: "조찬양", url: "https://www.jochanyang.com/" };
+const jsonLd =
+  ogType === "article"
+    ? {
+        "@context": "https://schema.org",
+        "@type": "BlogPosting",
+        headline: title,
+        description,
+        url: canonicalUrl,
+        mainEntityOfPage: canonicalUrl,
+        image: ogImageUrl,
+        datePublished: publishedTime,
+        author,
+        publisher: author,
+        inLanguage: "ko-KR",
+        ...(section ? { articleSection: section } : {}),
+        ...(tags.length ? { keywords: tags.join(", ") } : {}),
+      }
+    : isHome
+      ? {
+          "@context": "https://schema.org",
+          "@type": "Blog",
+          name: SITE_TITLE,
+          description,
+          url: siteUrl,
+          inLanguage: "ko-KR",
+          author,
+        }
+      : null;
 
 const allPosts = await getAllPostsSorted();
 const { tree } = buildCategoryTree(allPosts);
@@ -65,8 +106,16 @@ const navItems = [
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonicalUrl} />
-    {ogImageUrl && <meta property="og:image" content={ogImageUrl} />}
+    <meta property="og:locale" content="ko_KR" />
+    <meta property="og:image" content={ogImageUrl} />
     {publishedTime && <meta property="article:published_time" content={publishedTime} />}
+    {ogType === "article" && section && <meta property="article:section" content={section} />}
+    {ogType === "article" && tags.map((t) => <meta property="article:tag" content={t} />)}
+    <meta name="twitter:card" content={twitterCard} />
+    <meta name="twitter:title" content={pageTitle} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImageUrl} />
+    {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd).replace(/</g, "\\u003c")} />}
     <link rel="alternate" type="application/rss+xml" title={`${SITE_TITLE} RSS`} href="/rss.xml" />
     <!-- Google Tag Manager: GA4 등 모든 태그는 GTM-PZ44TW8H 컨테이너에서 관리 (직접 넣은 gtag 는 중복 집계라 뺌) -->
     <script is:inline async src="https://www.googletagmanager.com/gtm.js?id=GTM-PZ44TW8H"></script>
