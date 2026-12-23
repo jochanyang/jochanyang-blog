@@ -16,6 +16,9 @@ const posts = defineCollection({
     thumbnail: z.string().nullable().default(null),
     editor: z.enum(["se-one", "legacy", "markdown"]).default("markdown"),
     naverUrl: z.string().optional(),
+    instagramUrl: z.string().optional(),
+    instagramId: z.string().optional(),
+    instagramSource: z.string().optional(),
   }),
 });
 

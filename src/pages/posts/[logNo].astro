@@ -84,6 +84,17 @@ const Content = rendered?.Content;
             네이버 원문 보기 ↗
           </a>
         )}
+        {post.data.instagramUrl && (
+          <a
+            href={post.data.instagramUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-pagefind-ignore
+            class="hover:text-primary transition-colors"
+          >
+            인스타그램 원문 보기 ↗
+          </a>
+        )}
       </div>
     </header>
 

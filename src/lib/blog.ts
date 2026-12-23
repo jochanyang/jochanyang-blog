@@ -1,5 +1,7 @@
 import { getCollection, type CollectionEntry } from "astro:content";
 import rawCategories from "../data/categories.json";
+// 네이버 동기화가 categories.json 을 덮어쓰므로, 네이버 밖에서 온 카테고리(인스타그램 등)는 따로 둔다
+import extraCategories from "../data/extra-categories.json";
 import crypto from "node:crypto";
 
 export type PostEntry = CollectionEntry<"posts">;
@@ -26,12 +28,14 @@ export async function getAllPostsSorted(): Promise<PostEntry[]> {
     const da = new Date(a.data.date).getTime() || 0;
     const db = new Date(b.data.date).getTime() || 0;
     if (db !== da) return db - da;
-    return Number(b.data.logNo || 0) - Number(a.data.logNo || 0);
+    return String(b.data.logNo).localeCompare(String(a.data.logNo), "en", { numeric: true });
   });
 }
 
 export function getCategoriesList(): CategoryMeta[] {
-  return rawCategories as CategoryMeta[];
+  const base = rawCategories as CategoryMeta[];
+  const known = new Set(base.map((c) => c.categoryNo));
+  return [...base, ...(extraCategories as CategoryMeta[]).filter((c) => !known.has(c.categoryNo))];
 }
 
 export function buildCategoryTree(posts: PostEntry[]): {
