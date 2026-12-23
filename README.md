@@ -1,6 +1,6 @@
 # 조찬양 블로그 (Astro 5 + Pagefind)
 
-[blog.naver.com/jochanyang](https://blog.naver.com/jochanyang)의 공개 글을 옮겨 와 [blog.jochanyang.com](https://blog.jochanyang.com)에서 정적 사이트로 제공하는 저장소입니다.
+[blog.naver.com/jochanyang](https://blog.naver.com/jochanyang)의 공개 글(과 인스타그램 게시물)을 옮겨 와 [blog.jochanyang.com](https://blog.jochanyang.com)에서 정적 사이트로 제공하는 저장소입니다.
 
 - Astro 5 정적 빌드, Tailwind CSS 4
 - Pagefind 전문 검색
@@ -13,7 +13,7 @@
 
 | 데이터 폴더 (`BLOG_DATA_DIR`) | 저장소 안 위치 | 내용 |
 |---|---|---|
-| `data/` | `data/` | `post-list.json`, `failed.json`, `last-sync.json` |
+| `data/` | `data/` | `post-list.json`, `failed.json`, `last-sync.json`, `instagram-last-sync.json`, `instagram-state.json` |
 | `media/` | `media/` | 글 이미지 (`media/images/<logNo>/...`) |
 | `posts/` | `src/content/posts/` | 수집한 글 (마크다운) |
 | `categories.json` | `src/data/categories.json` | 카테고리 목록 |
@@ -39,6 +39,23 @@ BLOG_DEPLOY_DIR=/path/to/webroot/blog BLOG_DATA_DIR=/path/to/blog-data bash scri
 ```
 
 운영 서버에서는 별도의 운영 저장소에 있는 스크립트가 주기적으로 동기화·배포를 실행하며, 위 환경 변수를 넘겨 줍니다.
+
+## 인스타그램 가져오기
+
+`scripts/sync-instagram.mjs`가 인스타그램 게시물을 **'인스타그램' 카테고리**(`categoryNo: instagram`) 글로 만듭니다. 게시물 하나가 글 하나(`logNo: ig-<게시 시각 unix 초>`)가 되고, 사진은 `media/images/ig-.../`에 저장됩니다. 동영상은 미리보기 이미지와 원문 링크로 대신합니다.
+
+```bash
+# API (Instagram API - Instagram 로그인 장기 토큰, 프로페셔널 계정)
+INSTAGRAM_ACCESS_TOKEN=... node scripts/sync-instagram.mjs --quick   # 첫 페이지에서 새 글만
+INSTAGRAM_ENV_FILE=/path/to/instagram.env node scripts/sync-instagram.mjs --prune   # 전체: 새 글·캡션 수정·삭제 반영
+
+# 데이터 내보내기(설정 > 내 정보 다운로드, JSON 형식) 가져오기
+node scripts/sync-instagram.mjs --import-export /path/to/instagram-export.zip
+```
+
+- API 와 내보내기는 게시 시각(±2초)으로 같은 게시물을 맞춰 중복을 만들지 않습니다. 내보내기로 가져온 글은 API 가 같은 게시물을 찾으면 원문 링크가 붙습니다.
+- `--prune`은 API 로 확인된 적 있는 글(`instagramId`)만 지우고, 목록이 직전보다 10% 넘게 줄면 한 번 건너뜁니다.
+- 네이버 동기화가 `categories.json`을 덮어쓰므로 '인스타그램' 카테고리는 `src/data/extra-categories.json`에 따로 둡니다.
 
 ## 새 글 직접 작성하기
 

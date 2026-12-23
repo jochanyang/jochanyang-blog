@@ -9,6 +9,7 @@
     "preview": "astro preview",
     "index": "pagefind --site dist",
     "sync": "node scripts/sync-naver.mjs",
+    "sync:instagram": "node scripts/sync-instagram.mjs",
     "deploy": "bash scripts/deploy.sh"
   },
   "dependencies": {
