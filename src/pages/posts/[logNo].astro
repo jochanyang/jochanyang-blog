@@ -84,7 +84,7 @@ const Content = rendered?.Content;
             네이버 원문 보기 ↗
           </a>
         )}
-        {post.data.instagramUrl && (
+        {post.data.instagramUrl?.startsWith("https://") && (
           <a
             href={post.data.instagramUrl}
             target="_blank"

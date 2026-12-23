@@ -126,6 +126,11 @@ function makeExcerpt(caption) {
   return text.length > 150 ? text.slice(0, 150).trimEnd() + "…" : text;
 }
 
+/** 원문 주소는 인스타그램 https 주소만 쓴다 */
+export function safePermalink(url) {
+  return typeof url === "string" && /^https:\/\/(www\.)?instagram\.com\//.test(url) ? url : null;
+}
+
 function captionHtml(caption) {
   const paras = String(caption || "")
     .replace(/\r\n/g, "\n")
@@ -192,10 +197,46 @@ function readFrontmatterValue(content, key) {
   }
 }
 
-/** 기존 인스타그램 글: sec -> { logNo, file, instagramId, source } */
+/**
+ * 기존 인스타그램 글 색인
+ *   entries: [{ logNo, sec, file, content, instagramId, source }]
+ *   byId:    instagramId -> entry (API 로 확인된 글)
+ *   bySec:   게시 시각 -> entry[] (같은 초에 여러 글이 있을 수 있다)
+ */
+function newIndex() {
+  return { entries: [], byId: new Map(), bySec: new Map() };
+}
+
+function addEntry(idx, e) {
+  idx.entries.push(e);
+  if (e.instagramId) idx.byId.set(String(e.instagramId), e);
+  if (!idx.bySec.has(e.sec)) idx.bySec.set(e.sec, []);
+  idx.bySec.get(e.sec).push(e);
+}
+
+function nearBySec(idx, sec) {
+  const out = [];
+  for (let d = 0; d <= TS_TOLERANCE; d++) {
+    out.push(...(idx.bySec.get(sec - d) || []));
+    if (d) out.push(...(idx.bySec.get(sec + d) || []));
+  }
+  return out;
+}
+
+/** API 게시물에 해당하는 기존 글: id 가 같은 글, 없으면 아직 id 가 없는(내보내기) 글 중 게시 시각이 맞는 글 */
+function findForApi(idx, sec, id) {
+  if (id && idx.byId.has(String(id))) return idx.byId.get(String(id));
+  return nearBySec(idx, sec).find((e) => !e.instagramId) || null;
+}
+
+/** 내보내기 게시물이 이미 있는지 (API 또는 이전 가져오기) */
+function findForExport(idx, sec) {
+  return nearBySec(idx, sec)[0] || null;
+}
+
 async function loadExisting() {
-  const bySec = new Map();
-  if (!fs.existsSync(POSTS_DIR)) return bySec;
+  const idx = newIndex();
+  if (!fs.existsSync(POSTS_DIR)) return idx;
   for (const name of await fsp.readdir(POSTS_DIR)) {
     if (!name.startsWith(LOGNO_PREFIX) || !name.endsWith(".md")) continue;
     const file = path.join(POSTS_DIR, name);
@@ -203,23 +244,16 @@ async function loadExisting() {
     const logNo = name.slice(0, -3);
     const m = logNo.match(/^ig-(\d+)(?:-\d+)?$/);
     if (!m) continue;
-    bySec.set(Number(m[1]), {
+    addEntry(idx, {
       logNo,
+      sec: Number(m[1]),
       file,
       content,
       instagramId: readFrontmatterValue(content, "instagramId"),
       source: readFrontmatterValue(content, "instagramSource"),
     });
   }
-  return bySec;
-}
-
-function findExisting(bySec, sec) {
-  for (let d = 0; d <= TS_TOLERANCE; d++) {
-    if (bySec.has(sec - d)) return bySec.get(sec - d);
-    if (d && bySec.has(sec + d)) return bySec.get(sec + d);
-  }
-  return null;
+  return idx;
 }
 
 async function listImages(logNo) {
@@ -255,7 +289,6 @@ async function apiGet(url, { retries = 3 } = {}) {
     const timer = setTimeout(() => ctrl.abort(), 20000);
     try {
       const res = await fetch(url, { signal: ctrl.signal });
-      clearTimeout(timer);
       const text = await res.text();
       let body = null;
       try {
@@ -273,13 +306,17 @@ async function apiGet(url, { retries = 3 } = {}) {
         throw e;
       }
       lastErr = new Error(`Instagram API 실패: ${msg.trim()}`);
-      if (res.status < 500 && res.status !== 429) throw lastErr;
+      if (res.status < 500 && res.status !== 429) {
+        lastErr.fatal = true; // 4xx 는 다시 해도 같다
+        throw lastErr;
+      }
     } catch (err) {
-      clearTimeout(timer);
-      if (err.fatal) throw err;
+      if (err.fatal) throw new Error(redact(err.message));
       lastErr = err;
+    } finally {
+      clearTimeout(timer); // 본문을 다 받을 때까지 시간 제한 유지
     }
-    await sleep(1000 * 2 ** attempt);
+    if (attempt < retries - 1) await sleep(1000 * 2 ** attempt);
   }
   throw new Error(redact(lastErr?.message || lastErr));
 }
@@ -288,15 +325,20 @@ async function fetchMediaList(token, { quick }) {
   const items = [];
   let url = `${GRAPH_BASE}/me/media?fields=${encodeURIComponent(MEDIA_FIELDS)}&limit=50&access_token=${encodeURIComponent(token)}`;
   let pages = 0;
+  let truncated = false;
   while (url) {
     const body = await apiGet(url);
     items.push(...(body.data || []));
     pages++;
-    if (quick || pages >= 200) break;
-    url = body.paging?.next || null;
+    const next = body.paging?.next || null;
+    if (quick || pages >= 200) {
+      truncated = Boolean(next);
+      break;
+    }
+    url = next;
     if (url) await sleep(200);
   }
-  return items;
+  return { items, truncated };
 }
 
 async function fetchChildren(token, id) {
@@ -313,7 +355,6 @@ async function downloadImage(url, dest) {
     const timer = setTimeout(() => ctrl.abort(), 30000);
     try {
       const res = await fetch(url, { signal: ctrl.signal });
-      clearTimeout(timer);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const ct = (res.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
       const ext = CT_EXT[ct];
@@ -324,10 +365,11 @@ async function downloadImage(url, dest) {
       if (!OPT_DRY) await writeAtomic(file, buf);
       return path.basename(file);
     } catch (err) {
-      clearTimeout(timer);
       if (attempt === 2) throw new Error(redact(err.message || err));
-      await sleep(1000 * 2 ** attempt);
+    } finally {
+      clearTimeout(timer);
     }
+    await sleep(1000 * 2 ** attempt);
   }
   return null;
 }
@@ -367,10 +409,10 @@ function readState() {
   }
 }
 
-function uniqueLogNo(bySec, sec) {
+function uniqueLogNo(idx, sec) {
   let logNo = `${LOGNO_PREFIX}${sec}`;
   let n = 2;
-  const used = new Set([...bySec.values()].map((e) => e.logNo));
+  const used = new Set(idx.entries.map((e) => e.logNo));
   while (used.has(logNo) || fs.existsSync(path.join(POSTS_DIR, `${logNo}.md`))) logNo = `${LOGNO_PREFIX}${sec}-${n++}`;
   return logNo;
 }
@@ -381,10 +423,10 @@ async function syncApi() {
   if (!token) throw new Error("토큰 없음: INSTAGRAM_ACCESS_TOKEN 또는 INSTAGRAM_ENV_FILE 을 지정하세요.");
 
   const stats = { mode: OPT_QUICK ? "quick" : "full", added: 0, updated: 0, pruned: 0, failed: 0, skipped: 0, total: 0, addedTitles: [], failedIds: [] };
-  const items = await fetchMediaList(token, { quick: OPT_QUICK });
+  const { items, truncated } = await fetchMediaList(token, { quick: OPT_QUICK });
   stats.total = items.length;
-  console.log(`Instagram 게시물 ${items.length}개 (${stats.mode})`);
-  const bySec = await loadExisting();
+  console.log(`Instagram 게시물 ${items.length}개 (${stats.mode}${truncated ? ", 목록 일부만" : ""})`);
+  const idx = await loadExisting();
   const seenLogNos = new Set();
 
   for (const item of items) {
@@ -394,7 +436,7 @@ async function syncApi() {
       stats.failedIds.push(item.id);
       continue;
     }
-    const existing = findExisting(bySec, sec);
+    const existing = findForApi(idx, sec, item.id);
     if (existing) seenLogNos.add(existing.logNo);
     if (existing && OPT_QUICK) continue;
 
@@ -408,16 +450,21 @@ async function syncApi() {
           : { hasVideo: false };
         const content = renderPost({
           logNo: existing.logNo,
-          sec: Number(existing.logNo.match(/^ig-(\d+)/)[1]),
+          sec: existing.sec,
           caption,
           images,
           hasVideo,
-          permalink: item.permalink,
+          permalink: safePermalink(item.permalink),
           instagramId: item.id,
           source: String(existing.source || "").startsWith("export") ? "export+api" : "api",
         });
+        if (!existing.instagramId) {
+          existing.instagramId = String(item.id);
+          idx.byId.set(existing.instagramId, existing);
+        }
         if (content !== existing.content) {
           if (!OPT_DRY) await writeAtomic(existing.file, content);
+          existing.content = content;
           stats.updated++;
           console.log(`[update] ${existing.logNo}`);
         }
@@ -429,15 +476,22 @@ async function syncApi() {
         stats.skipped++;
         continue;
       }
-      const logNo = uniqueLogNo(bySec, sec);
+      const logNo = uniqueLogNo(idx, sec);
+      const imgDir = path.join(MEDIA_IMAGES_DIR, logNo);
       const images = [];
-      for (let i = 0; i < urls.length; i++) {
-        images.push(await downloadImage(urls[i], path.join(MEDIA_IMAGES_DIR, logNo, String(i + 1).padStart(3, "0"))));
+      try {
+        for (let i = 0; i < urls.length; i++) {
+          images.push(await downloadImage(urls[i], path.join(imgDir, String(i + 1).padStart(3, "0"))));
+        }
+      } catch (err) {
+        // 일부만 받은 사진은 지운다 (다음 실행에서 처음부터 다시 받음)
+        if (!OPT_DRY) await fsp.rm(imgDir, { recursive: true, force: true });
+        throw err;
       }
-      const content = renderPost({ logNo, sec, caption, images, hasVideo, permalink: item.permalink, instagramId: item.id, source: "api" });
+      const content = renderPost({ logNo, sec, caption, images, hasVideo, permalink: safePermalink(item.permalink), instagramId: item.id, source: "api" });
       const file = path.join(POSTS_DIR, `${logNo}.md`);
       if (!OPT_DRY) await writeAtomic(file, content);
-      bySec.set(sec, { logNo, file, content, instagramId: item.id, source: "api" });
+      addEntry(idx, { logNo, sec, file, content, instagramId: String(item.id), source: "api" });
       seenLogNos.add(logNo);
       stats.added++;
       stats.addedTitles.push(makeTitle(caption, sec));
@@ -454,10 +508,12 @@ async function syncApi() {
     const prevTotal = Number(readState().apiTotal || 0);
     if (items.length === 0) {
       console.warn("[prune] 건너뜀: 목록이 비어 있음");
+    } else if (truncated || stats.failed > 0) {
+      console.warn(`[prune] 건너뜀: 목록이 완전하지 않음 (일부만 받음=${truncated}, 실패 ${stats.failed})`);
     } else if (prevTotal && items.length < prevTotal * 0.9) {
       console.warn(`[prune] 건너뜀: 목록이 10% 넘게 줄어듦 (${prevTotal} -> ${items.length})`);
     } else {
-      for (const e of bySec.values()) {
+      for (const e of idx.entries) {
         if (!e.instagramId || seenLogNos.has(e.logNo)) continue;
         if (!OPT_DRY) {
           await fsp.rm(e.file, { force: true });
@@ -468,7 +524,7 @@ async function syncApi() {
       }
     }
   }
-  if (!OPT_QUICK && !OPT_DRY && stats.failed === 0) {
+  if (!OPT_QUICK && !OPT_DRY && stats.failed === 0 && !truncated) {
     await writeAtomic(STATE_FILE, JSON.stringify({ apiTotal: items.length, updatedAt: new Date().toISOString() }, null, 2) + "\n");
   }
 
@@ -500,12 +556,13 @@ async function importExport(src) {
   let root = path.resolve(src);
   let tmp = null;
   if (!fs.existsSync(root)) throw new Error(`없음: ${root}`);
-  if (fs.statSync(root).isFile()) {
-    tmp = await fsp.mkdtemp(path.join(os.tmpdir(), "ig-export-"));
-    execFileSync("unzip", ["-q", root, "-d", tmp], { stdio: ["ignore", "ignore", "inherit"] });
-    root = tmp;
-  }
   try {
+    if (fs.statSync(root).isFile()) {
+      tmp = await fsp.mkdtemp(path.join(os.tmpdir(), "ig-export-"));
+      execFileSync("unzip", ["-q", root, "-d", tmp], { stdio: ["ignore", "ignore", "inherit"] });
+      root = tmp;
+    }
+    root = fs.realpathSync(root);
     const jsonFiles = (await findFiles(root, /^posts_\d+\.json$/)).sort();
     if (jsonFiles.length === 0) {
       const html = await findFiles(root, /^posts_\d+\.html$/);
@@ -516,7 +573,7 @@ async function importExport(src) {
       );
     }
     const stats = { mode: "export", added: 0, updated: 0, pruned: 0, failed: 0, skipped: 0, total: 0, addedTitles: [], failedIds: [] };
-    const bySec = await loadExisting();
+    const idx = await loadExisting();
 
     for (const jf of jsonFiles) {
       const base = path.dirname(jf);
@@ -530,7 +587,7 @@ async function importExport(src) {
           stats.failed++;
           continue;
         }
-        if (findExisting(bySec, sec)) {
+        if (findForExport(idx, sec)) {
           stats.skipped++; // 이미 있는 글(API 또는 이전 가져오기)은 건드리지 않는다
           continue;
         }
@@ -545,7 +602,11 @@ async function importExport(src) {
           }
           // uri 는 내보내기 최상위 기준 상대 경로. 압축 위치에 따라 json 폴더 기준일 수도 있어 둘 다 본다.
           const cands = [path.resolve(root, uri), path.resolve(base, uri)];
-          const found = cands.find((c) => c.startsWith(root + path.sep) && fs.existsSync(c));
+          // 심볼릭 링크로 내보내기 밖의 파일을 가리키지 못하게 실제 경로로 확인한다
+          const found = cands
+            .filter((c) => fs.existsSync(c))
+            .map((c) => fs.realpathSync(c))
+            .find((c) => c.startsWith(root + path.sep) && fs.statSync(c).isFile());
           if (found) files.push(found);
         }
         if (files.length === 0) {
@@ -556,7 +617,7 @@ async function importExport(src) {
           }
           continue;
         }
-        const logNo = uniqueLogNo(bySec, sec);
+        const logNo = uniqueLogNo(idx, sec);
         const images = [];
         for (let i = 0; i < files.length; i++) {
           const name = String(i + 1).padStart(3, "0") + path.extname(files[i]).toLowerCase().replace(".jpeg", ".jpg");
@@ -569,7 +630,7 @@ async function importExport(src) {
         const content = renderPost({ logNo, sec, caption, images, hasVideo, permalink: null, instagramId: null, source: "export" });
         const file = path.join(POSTS_DIR, `${logNo}.md`);
         if (!OPT_DRY) await writeAtomic(file, content);
-        bySec.set(sec, { logNo, file, content, instagramId: null, source: "export" });
+        addEntry(idx, { logNo, sec, file, content, instagramId: null, source: "export" });
         stats.added++;
         stats.addedTitles.push(makeTitle(caption, sec));
       }
