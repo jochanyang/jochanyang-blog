@@ -236,9 +236,9 @@ function findForApi(idx, sec, id) {
   return nearBySec(idx, sec).find((e) => !e.instagramId && e.logNo.startsWith(LOGNO_PREFIX)) || null;
 }
 
-/** 내보내기 게시물이 이미 있는지 (API 또는 이전 가져오기) */
-function findForExport(idx, sec) {
-  return nearBySec(idx, sec)[0] || null;
+/** 내보내기 게시물이 이미 있는지 (같은 출처 접두사의 API 글 또는 이전 가져오기) */
+function findForExport(idx, sec, prefix = LOGNO_PREFIX) {
+  return nearBySec(idx, sec).find((e) => e.logNo.startsWith(prefix)) || null;
 }
 
 /** 페이스북 글이 인스타그램에서 같이 올린 글인지: 요약문이 같고 6시간 안, 글이 없으면 1분 안 */
@@ -247,7 +247,7 @@ export function findCrosspost(idx, sec, caption) {
   for (const e of idx.entries) {
     if (!e.logNo.startsWith(LOGNO_PREFIX)) continue;
     const diff = Math.abs(e.sec - sec);
-    if (ex ? diff <= CROSSPOST_WINDOW && e.excerpt === ex : diff <= CROSSPOST_WINDOW_NO_TEXT) return e;
+    if (ex ? diff <= CROSSPOST_WINDOW && e.excerpt === ex : !e.excerpt && diff <= CROSSPOST_WINDOW_NO_TEXT) return e;
   }
   return null;
 }
@@ -572,13 +572,15 @@ function exportPosts(json) {
 }
 
 /**
- * 내보내기 폴더에서 게시물을 읽어 같은 모양으로 맞춘다: [{ sec, caption, media: [{ uri }], base }]
+ * 내보내기 폴더에서 게시물을 읽어 같은 모양으로 맞춘다: [{ kind, posts: [{ sec, caption, media: [{ uri }], base }] }]
+ *  계정 센터에서 두 서비스를 한 ZIP 으로 받은 경우 인스타그램 → 페이스북 순서로 둘 다 돌려준다(교차 게시 판정용).
  *  - 인스타그램: .../posts_N.json  [{ media: [{ uri, creation_timestamp, title }], title?, creation_timestamp? }]
  *  - 페이스북:   .../your_posts…_N.json  [{ timestamp, data: [{ post }], attachments: [{ data: [{ media: { uri, description } }] }] }]
  */
 export async function readExportPosts(root) {
   const igFiles = (await findFiles(root, /^posts_\d+\.json$/)).sort();
   const fbFiles = (await findFiles(root, /^your_posts(?:_[a-z_]+)?_\d+\.json$/)).sort();
+  const groups = [];
   if (igFiles.length) {
     const posts = [];
     for (const jf of igFiles) {
@@ -593,7 +595,7 @@ export async function readExportPosts(root) {
         });
       }
     }
-    return { kind: "instagram", posts };
+    groups.push({ kind: "instagram", posts });
   }
   if (fbFiles.length) {
     const posts = [];
@@ -605,8 +607,9 @@ export async function readExportPosts(root) {
             if (d?.media?.uri) media.push(d.media);
           }
         }
+        if (media.length === 0) continue; // 글만 있는 글·링크·체크인
         const text =
-          (Array.isArray(post.data) ? post.data.find((d) => typeof d?.post === "string")?.post : "") ||
+          (Array.isArray(post.data) ? post.data.find((d) => typeof d?.post === "string" && d.post.trim())?.post : "") ||
           media.find((m) => typeof m.description === "string" && m.description.trim())?.description ||
           "";
         posts.push({
@@ -617,8 +620,9 @@ export async function readExportPosts(root) {
         });
       }
     }
-    return { kind: "facebook", posts };
+    groups.push({ kind: "facebook", posts });
   }
+  if (groups.length) return groups;
   const html = await findFiles(root, /^(?:your_)?posts.*\.html$/);
   throw new Error(
     html.length
@@ -638,21 +642,24 @@ async function importExport(src) {
       root = tmp;
     }
     root = fs.realpathSync(root);
-    const { kind, posts } = await readExportPosts(root);
-    const isFb = kind === "facebook";
-    const source = isFb ? "facebook" : "export";
-    console.log(`${isFb ? "페이스북" : "인스타그램"} 내보내기로 인식`);
-    const stats = { mode: isFb ? "facebook-export" : "export", added: 0, updated: 0, pruned: 0, failed: 0, skipped: 0, crosspost: 0, total: 0, addedTitles: [], failedIds: [] };
+    const groups = await readExportPosts(root);
+    const kinds = groups.map((g) => g.kind);
+    console.log(`내보내기 인식: ${kinds.map((k) => (k === "facebook" ? "페이스북" : "인스타그램")).join(" + ")}`);
+    const stats = { mode: kinds.includes("facebook") ? (kinds.length > 1 ? "meta-export" : "facebook-export") : "export", added: 0, updated: 0, pruned: 0, failed: 0, skipped: 0, crosspost: 0, total: 0, addedTitles: [], failedIds: [] };
     const idx = await loadExisting();
+    let isFb = false;
 
-    {
+    for (const { kind, posts } of groups) {
+      isFb = kind === "facebook";
+      const source = isFb ? "facebook" : "export";
+      const prefix = isFb ? FB_PREFIX : LOGNO_PREFIX;
       for (const { sec, caption, media, base } of posts) {
         stats.total++;
         if (!sec) {
           stats.failed++;
           continue;
         }
-        if (findForExport(idx, sec)) {
+        if (findForExport(idx, sec, prefix)) {
           stats.skipped++; // 이미 있는 글(API 또는 이전 가져오기)은 건드리지 않는다
           continue;
         }
@@ -663,9 +670,11 @@ async function importExport(src) {
         }
         const files = [];
         let hasVideo = false;
+        let hasImageUri = false;
         for (const m of media) {
           const uri = String(m.uri || "");
           const ext = path.extname(uri).toLowerCase();
+          if (IMAGE_EXTS.has(ext)) hasImageUri = true;
           if (!IMAGE_EXTS.has(ext)) {
             if (/\.(mp4|mov)$/i.test(uri)) hasVideo = true;
             continue;
@@ -680,14 +689,14 @@ async function importExport(src) {
           if (found) files.push(found);
         }
         if (files.length === 0) {
-          if (hasVideo || isFb) stats.skipped++; // 페이스북은 글만 있는 게시물(링크·체크인)도 많다
+          if (hasVideo && !hasImageUri) stats.skipped++; // 동영상만 있는 게시물
           else {
-            stats.failed++;
+            stats.failed++; // 사진 경로는 있는데 파일이 없음
             console.warn(`[fail] ${sec}: 사진 파일을 찾지 못함`);
           }
           continue;
         }
-        const logNo = uniqueLogNo(idx, sec, isFb ? FB_PREFIX : LOGNO_PREFIX);
+        const logNo = uniqueLogNo(idx, sec, prefix);
         const images = [];
         for (let i = 0; i < files.length; i++) {
           const name = String(i + 1).padStart(3, "0") + path.extname(files[i]).toLowerCase().replace(".jpeg", ".jpg");
@@ -707,7 +716,7 @@ async function importExport(src) {
     }
     console.log(
       `내보내기 게시물 ${stats.total}개: 추가 ${stats.added}, 건너뜀 ${stats.skipped}` +
-        (isFb ? ` (인스타그램과 같은 글 ${stats.crosspost})` : "") +
+        (kinds.includes("facebook") ? ` (인스타그램과 같은 글 ${stats.crosspost})` : "") +
         `, 실패 ${stats.failed}`
     );
     stats.changed = stats.added > 0;
