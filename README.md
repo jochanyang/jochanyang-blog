@@ -49,9 +49,12 @@ BLOG_DEPLOY_DIR=/path/to/webroot/blog BLOG_DATA_DIR=/path/to/blog-data bash scri
 INSTAGRAM_ACCESS_TOKEN=... node scripts/sync-instagram.mjs --quick   # 첫 페이지에서 새 글만
 INSTAGRAM_ENV_FILE=/path/to/instagram.env node scripts/sync-instagram.mjs --prune   # 전체: 새 글·캡션 수정·삭제 반영
 
-# 데이터 내보내기(설정 > 내 정보 다운로드, JSON 형식) 가져오기
+# 데이터 내보내기(설정 > 내 정보 다운로드, JSON 형식) 가져오기 — 인스타그램·페이스북 자동 구분
 node scripts/sync-instagram.mjs --import-export /path/to/instagram-export.zip
+node scripts/sync-instagram.mjs --import-export /path/to/facebook-export.zip
 ```
+
+- 페이스북 내보내기(`your_posts…_N.json`)는 사진이 있는 글만 `fb-<시각>`으로 같은 '인스타그램' 카테고리에 넣습니다. 인스타그램에서 같이 올린 글(요약이 같고 6시간 안, 글 없는 사진은 1분 안)은 건너뜁니다.
 
 - API 와 내보내기는 게시 시각(±2초)으로 같은 게시물을 맞춰 중복을 만들지 않습니다. 내보내기로 가져온 글은 API 가 같은 게시물을 찾으면 원문 링크가 붙습니다.
 - `--prune`은 API 로 확인된 적 있는 글(`instagramId`)만 지우고, 목록이 직전보다 10% 넘게 줄면 한 번 건너뜁니다.
