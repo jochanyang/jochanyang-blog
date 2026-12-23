@@ -13,7 +13,7 @@
 
 | 데이터 폴더 (`BLOG_DATA_DIR`) | 저장소 안 위치 | 내용 |
 |---|---|---|
-| `data/` | `data/` | `post-list.json`, `failed.json`, `last-sync.json`, `instagram-last-sync.json`, `instagram-state.json` |
+| `data/` | `data/` | `post-list.json`, `failed.json`, `last-sync.json`, `instagram-last-sync.json`, `instagram-state.json`, `hidden.json`(숨긴 글) |
 | `media/` | `media/` | 글 이미지 (`media/images/<logNo>/...`) |
 | `posts/` | `src/content/posts/` | 수집한 글 (마크다운) |
 | `categories.json` | `src/data/categories.json` | 카테고리 목록 |
@@ -59,6 +59,16 @@ node scripts/sync-instagram.mjs --import-export /path/to/facebook-export.zip
 - API 와 내보내기는 게시 시각(±2초)으로 같은 게시물을 맞춰 중복을 만들지 않습니다. 내보내기로 가져온 글은 API 가 같은 게시물을 찾으면 원문 링크가 붙습니다.
 - `--prune`은 API 로 확인된 적 있는 글(`instagramId`)만 지우고, 목록이 직전보다 10% 넘게 줄면 한 번 건너뜁니다.
 - 네이버 동기화가 `categories.json`을 덮어쓰므로 '인스타그램' 카테고리는 `src/data/extra-categories.json`에 따로 둡니다.
+
+## 글 숨기기
+
+`data/hidden.json`의 `posts`에 적힌 `logNo`는 빌드에서 빠집니다(목록·글 페이지·RSS·사이트맵·검색). 동기화가 지운 글을 다시 받아 오므로 글 파일은 지우지 않고 이 목록으로 숨깁니다. 운영 서버에서는 관리 콘솔이 이 파일을 고칩니다.
+
+```json
+{ "posts": ["223456789012"], "photoPosts": [], "photos": [] }
+```
+
+`photoPosts`·`photos`는 사진 사이트(jochanyang-photo)만 씁니다.
 
 ## 새 글 직접 작성하기
 
