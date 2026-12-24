@@ -1,5 +1,6 @@
 import { defineConfig } from "astro/config";
 import tailwindcss from "@tailwindcss/vite";
+import { unified } from "@astrojs/markdown-remark";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -44,6 +45,8 @@ export default defineConfig({
   output: "static",
   trailingSlash: "always",
   markdown: {
+    // Astro 7 기본 처리기(satteri) 대신 기존 remark/rehype 처리기를 써서 출력(따옴표·엔티티 등)을 그대로 유지한다.
+    processor: unified(),
     shikiConfig: {
       themes: {
         light: "github-light",
