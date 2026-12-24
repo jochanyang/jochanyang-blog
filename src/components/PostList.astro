@@ -31,11 +31,11 @@ const { posts } = Astro.props;
                   {formatDate(post.data.date)}
                 </time>
               </div>
-              <h2 class="text-base sm:text-lg font-semibold leading-snug text-foreground group-hover:text-primary transition-colors">
+              <h2 class="[overflow-wrap:anywhere] text-base sm:text-lg font-semibold leading-snug text-foreground group-hover:text-primary transition-colors">
                 {post.data.title}
               </h2>
               {post.data.excerpt && (
-                <p class="mt-1.5 line-clamp-2 text-sm text-muted-foreground leading-relaxed">
+                <p class="mt-1.5 line-clamp-2 [overflow-wrap:anywhere] text-sm text-muted-foreground leading-relaxed">
                   {post.data.excerpt}
                 </p>
               )}
