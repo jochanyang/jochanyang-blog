@@ -122,12 +122,18 @@ function captionWithoutTags(caption) {
     .replace(/[ \t]+/g, " ");
 }
 
-export function makeTitle(caption, sec, source = "") {
-  const line = captionWithoutTags(caption)
+function firstCaptionLine(caption) {
+  return captionWithoutTags(caption)
     .split(/\r?\n/)
     .map((l) => l.trim())
     .find((l) => /[\p{L}\p{N}]/u.test(l)); // "." 처럼 문장부호뿐인 줄은 제목으로 쓰지 않는다
+}
+
+export function makeTitle(caption, sec, source = "") {
+  const line = firstCaptionLine(caption);
   if (line) return line.length > 50 ? line.slice(0, 50).trimEnd() + "…" : line;
+  const tags = extractHashtags(caption);
+  if (tags.length) return tags.map((t) => `#${t}`).join(" ");
   const d = toKstIso(sec);
   const label = source === "facebook" ? "페이스북" : "인스타그램";
   return `${label} ${d.slice(0, 4)}.${d.slice(5, 7)}.${d.slice(8, 10)}`;
@@ -175,7 +181,9 @@ export function renderPost(post) {
         : `<div class="naver-fallback">동영상은 ${post.source === "facebook" ? "페이스북" : "인스타그램"}에서 볼 수 있습니다.</div>`
     );
   }
-  const cap = captionHtml(post.caption);
+  const tags = extractHashtags(post.caption);
+  const tagOnly = !firstCaptionLine(post.caption) && tags.length > 0;
+  const cap = tagOnly ? "" : captionHtml(post.caption);
   if (cap) parts.push(cap);
   parts.push(`</div>`);
 
@@ -188,8 +196,8 @@ export function renderPost(post) {
     `categoryName: ${JSON.stringify(CATEGORY_NAME)}`,
     `parentCategoryNo: ""`,
     `parentCategoryName: ""`,
-    `tags: ${JSON.stringify(extractHashtags(post.caption))}`,
-    `excerpt: ${JSON.stringify(makeExcerpt(post.caption))}`,
+    `tags: ${JSON.stringify(tags)}`,
+    `excerpt: ${JSON.stringify(tagOnly ? "" : makeExcerpt(post.caption))}`,
     `thumbnail: ${post.images.length ? JSON.stringify(`/images/${post.logNo}/${post.images[0]}`) : "null"}`,
     `editor: "legacy"`,
   ];
