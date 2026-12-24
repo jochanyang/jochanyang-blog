@@ -5,6 +5,7 @@
 - Astro 5 정적 빌드, Tailwind CSS 4
 - Pagefind 전문 검색
 - 카테고리·태그·아카이브·RSS·사이트맵
+- 글 목록 무한 스크롤 (JS 가 꺼져 있으면 페이지 번호로 이동)
 - 라이트/다크/시스템 테마 (www.jochanyang.com 과 같은 디자인)
 
 ## 코드와 데이터 분리

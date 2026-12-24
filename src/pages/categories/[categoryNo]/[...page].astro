@@ -55,7 +55,12 @@ const title = parentName ? `${parentName} › ${node.categoryName}` : node.categ
     <h1 class="text-3xl font-bold tracking-tight">{node.categoryName}</h1>
     <p class="mt-0.5 text-sm text-muted-foreground">
       총 {totalCount.toLocaleString()}개의 글
-      {totalPages > 1 ? ` · ${currentPage} / ${totalPages} 페이지` : ""}
+      {currentPage > 1 && (
+        <>
+          {` · ${currentPage} / ${totalPages} 페이지 · `}
+          <a href={`/categories/${node.categoryNo}/`} class="underline underline-offset-2 hover:text-foreground">처음부터 보기</a>
+        </>
+      )}
     </p>
   </div>
 

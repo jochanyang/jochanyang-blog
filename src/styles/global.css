@@ -26,6 +26,7 @@
   --border: oklch(0.9 0 0);
   --ring: oklch(0.45 0.15 240);
   --radius: 0.75rem;
+  --footer-h: 44px; /* 화면 아래에 고정된 푸터 높이 */
 }
 
 .dark {
@@ -81,6 +82,7 @@ html {
 
 body {
   min-height: 100vh;
+  padding-bottom: calc(var(--footer-h) + 40px + env(safe-area-inset-bottom));
   color: var(--foreground);
   line-height: 1.65;
   -webkit-font-smoothing: antialiased;

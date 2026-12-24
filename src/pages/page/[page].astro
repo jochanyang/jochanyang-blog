@@ -31,7 +31,8 @@ const { posts, currentPage, totalPages, totalCount } = Astro.props;
     <p class="eyebrow">Posts</p>
     <h1 class="text-3xl font-bold tracking-tight">전체 글</h1>
     <p class="mt-0.5 text-sm text-muted-foreground">
-      총 {totalCount.toLocaleString()}개 중 {currentPage} / {totalPages} 페이지
+      총 {totalCount.toLocaleString()}개 중 {currentPage} / {totalPages} 페이지 ·{" "}
+      <a href="/" class="underline underline-offset-2 hover:text-foreground">처음부터 보기</a>
     </p>
   </div>
 

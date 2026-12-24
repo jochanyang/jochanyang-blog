@@ -13,7 +13,7 @@ const { posts } = Astro.props;
     표시할 글이 없습니다.
   </div>
 ) : (
-  <div class="surface divide-y divide-line overflow-hidden">
+  <div data-post-list class="surface divide-y divide-line overflow-hidden">
     {posts.map((post) => {
       const catLabel = post.data.parentCategoryName
         ? `${post.data.parentCategoryName} › ${post.data.categoryName}`

@@ -29,7 +29,7 @@ if (totalPages <= 7) {
 ---
 
 {totalPages > 1 && (
-  <nav aria-label="페이지네이션" class="mt-8 flex flex-wrap items-center justify-center gap-1.5 text-sm">
+  <nav data-pagination aria-label="페이지네이션" class="mt-8 flex flex-wrap items-center justify-center gap-1.5 text-sm">
     {currentPage > 1 && (
       <a
         href={pageHref(currentPage - 1)}
@@ -58,6 +58,7 @@ if (totalPages <= 7) {
     {currentPage < totalPages && (
       <a
         href={pageHref(currentPage + 1)}
+        rel="next"
         class="rounded-full border border-line px-3.5 py-1.5 text-muted-foreground hover:bg-soft hover:text-foreground transition-colors"
       >
         다음
@@ -65,3 +66,19 @@ if (totalPages <= 7) {
     )}
   </nav>
 )}
+
+<!-- 무한 스크롤: JS 가 켜져 있으면 위 페이지네이션을 숨기고 다음 글을 이어 붙인다 (scripts/infinite-list.ts) -->
+{currentPage < totalPages && (
+  <div data-list-sentinel hidden class="mt-6 min-h-9 text-center text-sm text-muted-foreground">
+    <span role="status"></span>
+    <button
+      type="button"
+      hidden
+      class="cursor-pointer rounded-full border border-line px-3.5 py-1.5 hover:bg-soft hover:text-foreground transition-colors"
+    >
+      불러오지 못했습니다. 다시 시도
+    </button>
+  </div>
+)}
+
+<script src="../scripts/infinite-list.ts"></script>

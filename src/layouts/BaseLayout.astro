@@ -241,7 +241,7 @@ const navItems = [
       {showSidebar ? (
         <div class="grid grid-cols-1 gap-8 lg:grid-cols-[230px_minmax(0,1fr)]">
           <aside class="hidden lg:block">
-            <div class="sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto pr-2">
+            <div class="sticky top-20 max-h-[calc(100vh-6rem-var(--footer-h))] overflow-y-auto pr-2">
               <CategorySidebar tree={tree} totalPosts={allPosts.length} activeCategoryNo={activeCategoryNo} />
             </div>
           </aside>
@@ -256,11 +256,11 @@ const navItems = [
       )}
     </div>
 
-    <!-- Footer (www 와 같은 모노 글꼴) -->
-    <footer class="mx-auto mt-20 max-w-6xl px-4 pb-10 sm:px-6">
-      <div class="flex flex-col items-center justify-between gap-3 border-t border-border pt-6 font-mono text-xs text-subtle sm:flex-row">
-        <p>© {year} JOCHANYANG · {allPosts.length.toLocaleString()} POSTS</p>
-        <div class="flex items-center gap-4">
+    <!-- Footer: 헤더처럼 화면 아래에 고정 (photo 와 같은 모양) -->
+    <footer class="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-background/75 pb-[env(safe-area-inset-bottom)] backdrop-blur-md">
+      <div class="mx-auto flex h-[var(--footer-h)] max-w-6xl items-center justify-between gap-3 px-4 font-mono text-[11px] text-subtle sm:px-6 sm:text-xs">
+        <p class="truncate">© {year} JOCHANYANG<span class="hidden sm:inline"> · {allPosts.length.toLocaleString()} POSTS</span></p>
+        <div class="flex shrink-0 items-center gap-2.5 sm:gap-4">
           <a href="/archive/" class="hover:text-foreground transition-colors">아카이브</a>
           <a href="/rss.xml" class="hover:text-foreground transition-colors">RSS</a>
           <a href="https://www.jochanyang.com" target="_blank" rel="noopener noreferrer" class="hover:text-foreground transition-colors">jochanyang.com</a>
