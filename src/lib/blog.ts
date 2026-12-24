@@ -37,9 +37,56 @@ export function getHiddenLogNos(): Set<string> {
   }
 }
 
+/** 인스타그램·페이스북에서 가져온 글의 원본 categoryNo 와, 블로그에서 기본으로 넣을 카테고리 이름 */
+const SOCIAL_CATEGORY_NO = "instagram";
+const SOCIAL_DEFAULT_NAME = "사진";
+
+/**
+ * 글별로 지정한 카테고리: data/hidden.json 의 categories (["<logNo>=<categoryNo>", ...], 관리 도구가 쓴다).
+ * 동기화가 글 파일을 다시 쓰므로 글 파일 대신 이 목록으로 바꾼다.
+ */
+function getCategoryOverrides(): Map<string, string> {
+  try {
+    const raw = JSON.parse(fs.readFileSync(path.resolve("data/hidden.json"), "utf-8"));
+    const items: string[] = Array.isArray(raw?.categories) ? raw.categories.map(String) : [];
+    return new Map(items.filter((s) => s.includes("=")).map((s) => s.split("=", 2) as [string, string]));
+  } catch {
+    return new Map();
+  }
+}
+
+/** 지정한 카테고리 → 인스타그램 글은 '사진' → 원래 카테고리 순으로 정한다. 없어진 카테고리로 지정된 글은 기본값으로 돌아간다. */
+function applyCategories(posts: PostEntry[]): PostEntry[] {
+  const byNo = new Map(getCategoriesList().map((c) => [c.categoryNo, c]));
+  const overrides = getCategoryOverrides();
+  const socialDefault = getSocialDefaultCategory();
+  return posts.map((p) => {
+    const cat =
+      byNo.get(overrides.get(String(p.data.logNo)) ?? "") ??
+      (p.data.categoryNo === SOCIAL_CATEGORY_NO ? socialDefault : undefined);
+    if (!cat) return p;
+    const parent = byNo.get(cat.parentCategoryNo);
+    return {
+      ...p,
+      data: {
+        ...p.data,
+        categoryNo: cat.categoryNo,
+        categoryName: cat.categoryName,
+        parentCategoryNo: parent?.categoryNo ?? "",
+        parentCategoryName: parent?.categoryName ?? "",
+      },
+    };
+  });
+}
+
+/** 인스타그램 글을 넣을 '사진' 카테고리. 네이버에 없으면 undefined (예전처럼 '인스타그램' 카테고리를 쓴다) */
+export function getSocialDefaultCategory(): CategoryMeta | undefined {
+  return (rawCategories as CategoryMeta[]).find((c) => c.categoryName === SOCIAL_DEFAULT_NAME);
+}
+
 export async function getAllPostsSorted(): Promise<PostEntry[]> {
   const hidden = getHiddenLogNos();
-  const posts = (await getCollection("posts")).filter((p) => !hidden.has(String(p.data.logNo)));
+  const posts = applyCategories((await getCollection("posts")).filter((p) => !hidden.has(String(p.data.logNo))));
   return posts.sort((a, b) => {
     const da = new Date(a.data.date).getTime() || 0;
     const db = new Date(b.data.date).getTime() || 0;
@@ -51,6 +98,8 @@ export async function getAllPostsSorted(): Promise<PostEntry[]> {
 export function getCategoriesList(): CategoryMeta[] {
   const base = rawCategories as CategoryMeta[];
   const known = new Set(base.map((c) => c.categoryNo));
+  // '사진'이 있으면 인스타그램 글은 그리로 들어가므로 '인스타그램' 카테고리는 만들지 않는다
+  if (getSocialDefaultCategory()) known.add(SOCIAL_CATEGORY_NO);
   return [...base, ...(extraCategories as CategoryMeta[]).filter((c) => !known.has(c.categoryNo))];
 }
 
