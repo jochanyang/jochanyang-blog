@@ -23,6 +23,7 @@ interface Props {
 }
 
 const SITE_TITLE = "개발자 조찬양 💻 | 블로그";
+// 글 제목과 사이트 이름 사이는 " — " (사이트 이름 안의 " | " 와 구분되게)
 
 const {
   title = SITE_TITLE,
@@ -80,7 +81,7 @@ const jsonLd =
 
 const allPosts = await getAllPostsSorted();
 const { tree } = buildCategoryTree(allPosts);
-const pageTitle = title === SITE_TITLE ? title : `${title} | ${SITE_TITLE}`;
+const pageTitle = title === SITE_TITLE ? title : `${title} — ${SITE_TITLE}`;
 const year = new Date().getFullYear();
 
 const navItems = [
