@@ -189,6 +189,25 @@ body {
 }
 .theme-switch svg { width: 0.875rem; height: 0.875rem; }
 
+/* 검색 버튼: 테마 전환 버튼과 같은 높이·테두리의 둥근 버튼 */
+.search-btn {
+  display: inline-flex;
+  height: 2.25rem;
+  width: 2.25rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  border: 1px solid var(--border);
+  background: var(--page-card-top);
+  box-shadow: var(--page-card-shadow);
+  color: var(--subtle);
+  transition: color 0.2s, background 0.2s;
+}
+.search-btn:hover, .search-btn[aria-current="page"] { color: var(--foreground); background: rgb(var(--ink) / 0.08); }
+.search-btn:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
+.search-btn svg { width: 1rem; height: 1rem; }
+
 }
 
 @media (prefers-reduced-motion: reduce) {

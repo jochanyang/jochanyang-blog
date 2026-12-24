@@ -18,15 +18,6 @@ const posts = allPosts.slice(0, PAGE_SIZE);
         총 {allPosts.length.toLocaleString()}개의 기록
       </p>
     </div>
-    <a
-      href="/search/"
-      class="inline-flex items-center gap-1.5 rounded-full border border-line bg-card/60 px-3.5 py-1.5 text-sm text-muted-foreground hover:bg-soft hover:text-foreground transition-colors"
-    >
-      <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
-      </svg>
-      <span>검색</span>
-    </a>
   </div>
 
   <PostList posts={posts} />
