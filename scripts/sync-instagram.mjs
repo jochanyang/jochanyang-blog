@@ -303,7 +303,10 @@ async function loadExisting() {
 async function listImages(logNo) {
   const dir = path.join(MEDIA_IMAGES_DIR, logNo);
   if (!fs.existsSync(dir)) return [];
-  return (await fsp.readdir(dir)).filter((f) => IMAGE_EXTS.has(path.extname(f).toLowerCase())).sort();
+  // vNNN.* 는 동영상과 그 포스터(vNNN.poster.jpg, 서버 배포 때 생성)라 사진이 아니다
+  return (await fsp.readdir(dir))
+    .filter((f) => IMAGE_EXTS.has(path.extname(f).toLowerCase()) && !/^v\d{3}\./i.test(f))
+    .sort();
 }
 
 async function listVideos(logNo) {
