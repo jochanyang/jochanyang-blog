@@ -1,7 +1,7 @@
 ---
 import { render } from "astro:content";
 import BaseLayout from "../../layouts/BaseLayout.astro";
-import { formatDateTime, getAllPostsSorted, tagToSlug, type PostEntry } from "../../lib/blog";
+import { formatDateTime, getAllPostsSorted, postThumb, tagToSlug, withVideoPosters, type PostEntry } from "../../lib/blog";
 
 export async function getStaticPaths() {
   const posts = await getAllPostsSorted();
@@ -25,6 +25,7 @@ const { post, newerPost, olderPost } = Astro.props;
 const isLegacy = post.data.editor === "legacy";
 const rendered = isLegacy ? null : await render(post);
 const Content = rendered?.Content;
+const thumb = postThumb(post);
 ---
 
 <BaseLayout
@@ -33,7 +34,7 @@ const Content = rendered?.Content;
   activeCategoryNo={post.data.categoryNo}
   activeNav="home"
   ogType="article"
-  ogImage={post.data.thumbnail}
+  ogImage={thumb.src}
   publishedTime={post.data.date}
   section={post.data.categoryName || undefined}
   tags={post.data.tags || []}
@@ -101,7 +102,7 @@ const Content = rendered?.Content;
     <!-- Body -->
     <div class="post-content" id="post-body">
       {isLegacy ? (
-        <div class="legacy-post" set:html={post.body || ""} />
+        <div class="legacy-post" set:html={withVideoPosters(post.body || "")} />
       ) : Content ? (
         <Content />
       ) : null}

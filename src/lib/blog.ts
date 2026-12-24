@@ -227,3 +227,36 @@ export function getYear(iso: string): string {
   const m = iso.match(/^(\d{4})/);
   return m ? m[1] : "기타";
 }
+
+/**
+ * 동영상(인스타그램·페이스북 vNNN.mp4) 포스터: media/images/<글>/vNNN.poster.jpg (서버 배포 때 만든다, 없을 수 있다)
+ */
+const VIDEO_SRC_RE = /\/images\/([A-Za-z0-9_-]+)\/(v\d{3})\.(?:mp4|mov)/g;
+
+function videoPoster(logNo: string, stem: string): string | null {
+  const rel = `${logNo}/${stem}.poster.jpg`;
+  return fs.existsSync(path.resolve("media/images", rel)) ? `/images/${rel}` : null;
+}
+
+/** 목록·공유용 섬네일: 글 섬네일이 없으면 첫 동영상 포스터. video 는 글에 동영상이 있는지 (▶ 표시) */
+export function postThumb(post: PostEntry): { src: string | null; video: boolean } {
+  const m = [...(post.body || "").matchAll(VIDEO_SRC_RE)];
+  let src = post.data.thumbnail ?? null;
+  if (!src) {
+    for (const x of m) {
+      src = videoPoster(x[1], x[2]);
+      if (src) break;
+    }
+  }
+  return { src, video: m.length > 0 };
+}
+
+/** 글 본문 <video> 에 포스터를 붙인다 (포스터가 있을 때만, 없으면 #t=0.1 첫 장면 그대로) */
+export function withVideoPosters(html: string): string {
+  return html.replace(/<video\b([^>]*)>(\s*<source\s+src="\/images\/([A-Za-z0-9_-]+)\/(v\d{3})\.(?:mp4|mov)[^"]*")/g,
+    (all, attrs: string, rest: string, logNo: string, stem: string) => {
+      if (/\bposter=/.test(attrs)) return all;
+      const poster = videoPoster(logNo, stem);
+      return poster ? `<video${attrs} poster="${poster}">${rest}` : all;
+    });
+}
