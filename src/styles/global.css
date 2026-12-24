@@ -189,6 +189,25 @@ body {
 }
 .theme-switch svg { width: 0.875rem; height: 0.875rem; }
 
+/* 검색 버튼: 테마 전환 버튼과 같은 높이·테두리의 둥근 버튼 */
+.search-btn {
+  display: inline-flex;
+  height: 2.25rem;
+  width: 2.25rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  border: 1px solid var(--border);
+  background: var(--page-card-top);
+  box-shadow: var(--page-card-shadow);
+  color: var(--subtle);
+  transition: color 0.2s, background 0.2s;
+}
+.search-btn:hover, .search-btn[aria-current="page"] { color: var(--foreground); background: rgb(var(--ink) / 0.08); }
+.search-btn:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
+.search-btn svg { width: 1rem; height: 1rem; }
+
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -479,8 +498,8 @@ body {
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
 }
 
-/* Pagefind theme overrides */
-:root {
+/* Pagefind theme overrides: pagefind-ui.css 가 나중에 :root 로 기본값을 다시 쓰므로 검색 상자에 둔다 */
+#search {
   --pagefind-ui-scale: 0.95;
   --pagefind-ui-primary: var(--primary);
   --pagefind-ui-text: var(--foreground);
