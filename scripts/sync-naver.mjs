@@ -779,6 +779,15 @@ async function parseLegacyEditor($, logNo, naverUrl) {
     }
   });
 
+  // 모바일 페이지는 옛 에디터 사진을 <img> 대신 <span class="_img" thumburl="..."> 로 내려준다
+  // (PC 페이지에는 <img>). <img> 로 바꿔 두지 않으면 사진이 통째로 빠진다
+  $root.find("[thumburl]").each((_, el) => {
+    const $el = $(el);
+    const url = ($el.attr("thumburl") || "").trim();
+    if (!url || el.tagName?.toLowerCase() === "img") return;
+    $el.replaceWith($("<img>").attr("src", url).attr("alt", ""));
+  });
+
   const state = { imgIdx: 0, thumbnail: null, imgCount: 0, imgFailed: 0, urlCache: new Map() };
 
   // Download & rewrite images sequentially
