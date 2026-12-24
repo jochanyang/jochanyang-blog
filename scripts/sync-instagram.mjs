@@ -11,7 +11,9 @@
  *   node scripts/sync-instagram.mjs --prune            # (전체 목록과 함께) 인스타그램에서 지운 게시물 삭제
  *   node scripts/sync-instagram.mjs --import-export <폴더|ZIP>   # 데이터 내보내기(JSON 형식) 가져오기
  *        인스타그램 내보내기(posts_N.json)와 페이스북 내보내기(your_posts…_N.json)를 알아서 구분한다.
- *        페이스북 글은 "fb-<시각>" 으로 같은 '인스타그램' 카테고리에 넣고, 사진 있는 글만 가져온다.
+ *        페이스북 글은 "fb-<시각>" 으로 같은 '인스타그램' 카테고리에 넣는다.
+ *        동영상(mp4·mov)도 media/images/<logNo>/v001.mp4 처럼 복사해 글 안에서 재생한다(인스타그램 릴스·IGTV 포함).
+ *        이미 있는 글에 동영상이 빠져 있으면(예전 가져오기·API 글) 동영상만 덧붙인다.
  *        인스타그램에서 페이스북으로 같이 올린 글(요약이 같고 6시간 안, 글 없는 사진은 1분 안)은 건너뛴다.
  *   node scripts/sync-instagram.mjs --dry-run          # 파일을 쓰지 않고 결과만 출력
  *
@@ -48,6 +50,9 @@ const GRAPH_BASE = (process.env.INSTAGRAM_GRAPH_BASE || "https://graph.instagram
 const MEDIA_FIELDS =
   "id,caption,media_type,media_url,thumbnail_url,permalink,timestamp,children{id,media_type,media_url,thumbnail_url}";
 const IMAGE_EXTS = new Set([".jpg", ".jpeg", ".png", ".webp", ".gif"]);
+const VIDEO_EXTS = new Set([".mp4", ".mov"]);
+// .mov 에 video/quicktime 을 적으면 Chrome·Firefox 가 재생을 시도하지 않으므로 mp4 만 type 을 적는다
+const VIDEO_TYPES = { ".mp4": "video/mp4" };
 const TS_TOLERANCE = 2; // API 와 내보내기의 게시 시각 차이 허용(초)
 
 // --- CLI ---
@@ -121,7 +126,7 @@ export function makeTitle(caption, sec, source = "") {
   const line = captionWithoutTags(caption)
     .split(/\r?\n/)
     .map((l) => l.trim())
-    .find((l) => l.length > 0);
+    .find((l) => /[\p{L}\p{N}]/u.test(l)); // "." 처럼 문장부호뿐인 줄은 제목으로 쓰지 않는다
   if (line) return line.length > 50 ? line.slice(0, 50).trimEnd() + "…" : line;
   const d = toKstIso(sec);
   const label = source === "facebook" ? "페이스북" : "인스타그램";
@@ -149,7 +154,7 @@ function captionHtml(caption) {
 
 /**
  * 글 파일 내용을 만든다.
- * post: { logNo, sec, caption, images: ["001.jpg", ...], hasVideo, permalink, instagramId, source }
+ * post: { logNo, sec, caption, images: ["001.jpg", ...], videos: ["v001.mp4", ...], hasVideo, permalink, instagramId, source }
  */
 export function renderPost(post) {
   const title = makeTitle(post.caption, post.sec, post.source);
@@ -161,7 +166,9 @@ export function renderPost(post) {
     .join("<br>\n");
   const parts = [`<div class="instagram-post">`];
   if (imgs) parts.push(`<p>${imgs}</p>`);
-  if (post.hasVideo) {
+  const videos = post.videos || [];
+  if (videos.length) parts.push(videosHtml(post.logNo, videos));
+  else if (post.hasVideo) {
     parts.push(
       post.permalink
         ? `<div class="naver-fallback">동영상 · <a href="${escapeHtmlAttr(post.permalink)}" target="_blank" rel="noopener noreferrer">인스타그램에서 보기 ↗</a></div>`
@@ -191,6 +198,16 @@ export function renderPost(post) {
   fm.push(`instagramSource: ${JSON.stringify(post.source)}`);
   fm.push("---");
   return fm.join("\n") + "\n\n" + parts.join("\n") + "\n";
+}
+
+/** 글 안에서 재생할 동영상 태그 (기존 글에 덧붙일 때도 같은 모양을 쓴다) */
+export function videosHtml(logNo, videos) {
+  return videos
+    .map((f) => {
+      const type = VIDEO_TYPES[path.extname(f).toLowerCase()];
+      return `<p><video class="instagram-video" controls preload="metadata" playsinline><source src="${escapeHtmlAttr(`/images/${logNo}/${f}#t=0.1`)}"${type ? ` type="${type}"` : ""}></video></p>`;
+    })
+    .join("\n");
 }
 
 // --- 기존 글 색인 ---
@@ -279,6 +296,12 @@ async function listImages(logNo) {
   const dir = path.join(MEDIA_IMAGES_DIR, logNo);
   if (!fs.existsSync(dir)) return [];
   return (await fsp.readdir(dir)).filter((f) => IMAGE_EXTS.has(path.extname(f).toLowerCase())).sort();
+}
+
+async function listVideos(logNo) {
+  const dir = path.join(MEDIA_IMAGES_DIR, logNo);
+  if (!fs.existsSync(dir)) return [];
+  return (await fsp.readdir(dir)).filter((f) => VIDEO_EXTS.has(path.extname(f).toLowerCase())).sort();
 }
 
 async function writeAtomic(file, data) {
@@ -464,6 +487,7 @@ async function syncApi() {
       if (existing) {
         // 사진은 다시 받지 않고 캡션·주소만 반영 (내보내기로 가져온 글에는 원문 주소가 붙는다)
         const images = await listImages(existing.logNo);
+        const videos = await listVideos(existing.logNo);
         const { hasVideo } = item.media_type === "VIDEO" || item.media_type === "CAROUSEL_ALBUM"
           ? await apiImageUrls(token, item)
           : { hasVideo: false };
@@ -472,6 +496,7 @@ async function syncApi() {
           sec: existing.sec,
           caption,
           images,
+          videos,
           hasVideo,
           permalink: safePermalink(item.permalink),
           instagramId: item.id,
@@ -553,6 +578,31 @@ async function syncApi() {
 }
 
 // --- 데이터 내보내기 가져오기 ---
+/**
+ * 동영상을 media/images/<logNo>/v001.mp4 … 로 복사하고 파일 이름 목록을 돌려준다.
+ * 임시 이름으로 복사한 뒤 바꾸고, 중간에 실패하면 이번에 복사한 파일을 지운다(반쯤 복사된 파일이 남지 않게).
+ */
+async function copyVideos(logNo, files) {
+  const names = files.map((f, i) => "v" + String(i + 1).padStart(3, "0") + path.extname(f).toLowerCase());
+  if (OPT_DRY) return names;
+  const dir = path.join(MEDIA_IMAGES_DIR, logNo);
+  await fsp.mkdir(dir, { recursive: true });
+  const done = [];
+  try {
+    for (let i = 0; i < files.length; i++) {
+      const dest = path.join(dir, names[i]);
+      const tmp = `${dest}.tmp-${process.pid}`;
+      done.push(tmp, dest);
+      await fsp.copyFile(files[i], tmp);
+      await fsp.rename(tmp, dest);
+    }
+  } catch (err) {
+    for (const f of done) await fsp.rm(f, { force: true });
+    throw err;
+  }
+  return names;
+}
+
 async function findFiles(dir, re, out = [], depth = 0) {
   if (depth > 6) return out;
   for (const ent of await fsp.readdir(dir, { withFileTypes: true })) {
@@ -578,7 +628,8 @@ function exportPosts(json) {
  *  - 페이스북:   .../your_posts…_N.json  [{ timestamp, data: [{ post }], attachments: [{ data: [{ media: { uri, description } }] }] }]
  */
 export async function readExportPosts(root) {
-  const igFiles = (await findFiles(root, /^posts_\d+\.json$/)).sort();
+  // 릴스·IGTV 는 posts_N.json 에 없고 따로 들어 있다 (모양은 같음)
+  const igFiles = (await findFiles(root, /^(?:posts_\d+|reels|igtv_videos)\.json$/)).sort();
   const fbFiles = (await findFiles(root, /^your_posts(?:_[a-z_]+)?_\d+\.json$/)).sort();
   const groups = [];
   if (igFiles.length) {
@@ -645,7 +696,7 @@ async function importExport(src) {
     const groups = await readExportPosts(root);
     const kinds = groups.map((g) => g.kind);
     console.log(`내보내기 인식: ${kinds.map((k) => (k === "facebook" ? "페이스북" : "인스타그램")).join(" + ")}`);
-    const stats = { mode: kinds.includes("facebook") ? (kinds.length > 1 ? "meta-export" : "facebook-export") : "export", added: 0, updated: 0, pruned: 0, failed: 0, skipped: 0, crosspost: 0, total: 0, addedTitles: [], failedIds: [] };
+    const stats = { mode: kinds.includes("facebook") ? (kinds.length > 1 ? "meta-export" : "facebook-export") : "export", added: 0, updated: 0, pruned: 0, failed: 0, skipped: 0, crosspost: 0, videos: 0, total: 0, addedTitles: [], failedIds: [] };
     const idx = await loadExisting();
     let isFb = false;
 
@@ -659,8 +710,43 @@ async function importExport(src) {
           stats.failed++;
           continue;
         }
-        if (findForExport(idx, sec, prefix)) {
-          stats.skipped++; // 이미 있는 글(API 또는 이전 가져오기)은 건드리지 않는다
+        // 미디어 파일 찾기 (uri 는 내보내기 최상위 기준 상대 경로. 압축 위치에 따라 json 폴더 기준일 수도 있어 둘 다 본다)
+        const files = [];
+        const videoFiles = [];
+        let hasVideo = false;
+        let hasImageUri = false;
+        for (const m of media) {
+          const uri = String(m.uri || "");
+          const ext = path.extname(uri).toLowerCase();
+          const isImage = IMAGE_EXTS.has(ext);
+          const isVideo = VIDEO_EXTS.has(ext);
+          if (isImage) hasImageUri = true;
+          if (isVideo) hasVideo = true;
+          if (!isImage && !isVideo) continue;
+          const cands = [path.resolve(root, uri), path.resolve(base, uri)];
+          // 심볼릭 링크로 내보내기 밖의 파일을 가리키지 못하게 실제 경로로 확인한다
+          const found = cands
+            .filter((c) => fs.existsSync(c))
+            .map((c) => fs.realpathSync(c))
+            .find((c) => c.startsWith(root + path.sep) && fs.statSync(c).isFile());
+          if (found) (isVideo ? videoFiles : files).push(found);
+        }
+        const existing = findForExport(idx, sec, prefix);
+        if (existing) {
+          // 이미 있는 글(API 또는 이전 가져오기)은 동영상 안내("…에서 볼 수 있습니다")가 있는 글에만 덧붙인다.
+          // 게시 시각(±2초)만으로 찾은 글이므로, 원래 동영상이 있던 글이라는 표시가 있어야 다른 글에 잘못 붙지 않는다.
+          const re = /<div class="naver-fallback">동영상[^\n]*<\/div>/;
+          if (videoFiles.length && re.test(existing.content) && !existing.content.includes("<video")) {
+            const videos = await copyVideos(existing.logNo, videoFiles);
+            const content = existing.content.replace(re, () => videosHtml(existing.logNo, videos));
+            if (!OPT_DRY) await writeAtomic(existing.file, content);
+            existing.content = content;
+            stats.updated++;
+            stats.videos += videos.length;
+            console.log(`[video] ${existing.logNo} 동영상 ${videos.length}개 추가`);
+            continue;
+          }
+          stats.skipped++;
           continue;
         }
         if (isFb && findCrosspost(idx, sec, caption)) {
@@ -668,29 +754,11 @@ async function importExport(src) {
           stats.crosspost++; // 인스타그램에서 같이 올린 글
           continue;
         }
-        const files = [];
-        let hasVideo = false;
-        let hasImageUri = false;
-        for (const m of media) {
-          const uri = String(m.uri || "");
-          const ext = path.extname(uri).toLowerCase();
-          if (IMAGE_EXTS.has(ext)) hasImageUri = true;
-          if (!IMAGE_EXTS.has(ext)) {
-            if (/\.(mp4|mov)$/i.test(uri)) hasVideo = true;
-            continue;
-          }
-          // uri 는 내보내기 최상위 기준 상대 경로. 압축 위치에 따라 json 폴더 기준일 수도 있어 둘 다 본다.
-          const cands = [path.resolve(root, uri), path.resolve(base, uri)];
-          // 심볼릭 링크로 내보내기 밖의 파일을 가리키지 못하게 실제 경로로 확인한다
-          const found = cands
-            .filter((c) => fs.existsSync(c))
-            .map((c) => fs.realpathSync(c))
-            .find((c) => c.startsWith(root + path.sep) && fs.statSync(c).isFile());
-          if (found) files.push(found);
-        }
-        if (files.length === 0) {
-          if (hasVideo && !hasImageUri) stats.skipped++; // 동영상만 있는 게시물
-          else {
+        if (files.length === 0 && videoFiles.length === 0) {
+          if (hasVideo && !hasImageUri) {
+            stats.failed++;
+            console.warn(`[fail] ${sec}: 동영상 파일을 찾지 못함`);
+          } else {
             stats.failed++; // 사진 경로는 있는데 파일이 없음
             console.warn(`[fail] ${sec}: 사진 파일을 찾지 못함`);
           }
@@ -706,7 +774,9 @@ async function importExport(src) {
           }
           images.push(name);
         }
-        const content = renderPost({ logNo, sec, caption, images, hasVideo, permalink: null, instagramId: null, source });
+        const videos = await copyVideos(logNo, videoFiles);
+        stats.videos += videos.length;
+        const content = renderPost({ logNo, sec, caption, images, videos, hasVideo, permalink: null, instagramId: null, source });
         const file = path.join(POSTS_DIR, `${logNo}.md`);
         if (!OPT_DRY) await writeAtomic(file, content);
         addEntry(idx, { logNo, sec, excerpt: makeExcerpt(caption), file, content, instagramId: null, source });
@@ -715,11 +785,12 @@ async function importExport(src) {
       }
     }
     console.log(
-      `내보내기 게시물 ${stats.total}개: 추가 ${stats.added}, 건너뜀 ${stats.skipped}` +
+      `내보내기 게시물 ${stats.total}개: 추가 ${stats.added}, 동영상 덧붙임 ${stats.updated}, 건너뜀 ${stats.skipped}` +
         (kinds.includes("facebook") ? ` (인스타그램과 같은 글 ${stats.crosspost})` : "") +
         `, 실패 ${stats.failed}`
     );
-    stats.changed = stats.added > 0;
+    console.log(`동영상 파일 ${stats.videos}개 복사`);
+    stats.changed = stats.added + stats.updated > 0;
     stats.addedTitles = stats.addedTitles.slice(0, 10);
     return stats;
   } finally {
