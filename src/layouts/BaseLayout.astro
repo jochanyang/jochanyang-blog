@@ -117,14 +117,6 @@ const navItems = [
     <meta name="twitter:image" content={ogImageUrl} />
     {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd).replace(/</g, "\\u003c")} />}
     <link rel="alternate" type="application/rss+xml" title={`${SITE_TITLE} RSS`} href="/rss.xml" />
-    <!-- Google Tag Manager: GA4 등 모든 태그는 GTM-PZ44TW8H 컨테이너에서 관리 (직접 넣은 gtag 는 중복 집계라 뺌) -->
-    <script is:inline async src="https://www.googletagmanager.com/gtm.js?id=GTM-PZ44TW8H"></script>
-    <script is:inline>
-      window.dataLayer = window.dataLayer || [];
-      function gtag() { dataLayer.push(arguments); }
-      gtag("js", new Date());
-      window.dataLayer.push({ "gtm.start": new Date().getTime(), event: "gtm.js" });
-    </script>
     <!-- 방문 통계 (쿠키 없음, 같은 사이트 /_a/ 로만 전송) -->
     <script is:inline defer src="/_a/t.js"></script>
     <slot name="head" />
@@ -134,7 +126,6 @@ const navItems = [
   </head>
   <body class="text-foreground">
     <div aria-hidden="true" class="page-bg"></div>
-    <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-PZ44TW8H" height="0" width="0" style="display:none;visibility:hidden" title="Google Tag Manager"></iframe></noscript>
     <!-- Header (www.jochanyang.com 과 같은 디자인) -->
     <header class="sticky top-0 z-30 border-b border-line bg-background/75 backdrop-blur-md">
       <div class="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
