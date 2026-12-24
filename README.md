@@ -43,7 +43,7 @@ BLOG_DEPLOY_DIR=/path/to/webroot/blog BLOG_DATA_DIR=/path/to/blog-data bash scri
 
 ## 인스타그램 가져오기
 
-`scripts/sync-instagram.mjs`가 인스타그램 게시물을 **'인스타그램' 카테고리**(`categoryNo: instagram`) 글로 만듭니다. 게시물 하나가 글 하나(`logNo: ig-<게시 시각 unix 초>`)가 되고, 사진은 `media/images/ig-.../`에 저장됩니다. 동영상은 미리보기 이미지와 원문 링크로 대신합니다.
+`scripts/sync-instagram.mjs`가 인스타그램 게시물을 글(`categoryNo: instagram`)로 만듭니다. 블로그에는 **'사진' 카테고리**로 나오고, 글마다 다른 카테고리로 바꿀 수 있습니다(아래 '카테고리 바꾸기'). 게시물 하나가 글 하나(`logNo: ig-<게시 시각 unix 초>`)가 되고, 사진은 `media/images/ig-.../`에 저장됩니다. 동영상은 미리보기 이미지와 원문 링크로 대신합니다.
 
 ```bash
 # API (Instagram API - Instagram 로그인 장기 토큰, 프로페셔널 계정)
@@ -55,11 +55,11 @@ node scripts/sync-instagram.mjs --import-export /path/to/instagram-export.zip
 node scripts/sync-instagram.mjs --import-export /path/to/facebook-export.zip
 ```
 
-- 페이스북 내보내기(`your_posts…_N.json`)는 사진이 있는 글만 `fb-<시각>`으로 같은 '인스타그램' 카테고리에 넣습니다. 인스타그램에서 같이 올린 글(요약이 같고 6시간 안, 글 없는 사진은 1분 안)은 건너뜁니다.
+- 페이스북 내보내기(`your_posts…_N.json`)는 사진이 있는 글만 `fb-<시각>`으로 똑같이 넣습니다. 인스타그램에서 같이 올린 글(요약이 같고 6시간 안, 글 없는 사진은 1분 안)은 건너뜁니다.
 
 - API 와 내보내기는 게시 시각(±2초)으로 같은 게시물을 맞춰 중복을 만들지 않습니다. 내보내기로 가져온 글은 API 가 같은 게시물을 찾으면 원문 링크가 붙습니다.
 - `--prune`은 API 로 확인된 적 있는 글(`instagramId`)만 지우고, 목록이 직전보다 10% 넘게 줄면 한 번 건너뜁니다.
-- 네이버 동기화가 `categories.json`을 덮어쓰므로 '인스타그램' 카테고리는 `src/data/extra-categories.json`에 따로 둡니다.
+- 네이버에 '사진' 카테고리가 없으면 `src/data/extra-categories.json`의 '인스타그램' 카테고리를 씁니다.
 
 ## 글 숨기기
 
@@ -70,6 +70,14 @@ node scripts/sync-instagram.mjs --import-export /path/to/facebook-export.zip
 ```
 
 `photoPosts`·`photos`는 사진 사이트(jochanyang-photo)만 씁니다.
+
+## 카테고리 바꾸기
+
+`data/hidden.json`의 `categories`에 `"<logNo>=<categoryNo>"`를 넣으면 그 글의 카테고리가 바뀝니다. 동기화가 글 파일을 다시 써도 유지되고, 없어진 카테고리를 가리키면 기본 카테고리로 돌아갑니다. 운영 서버에서는 관리 콘솔이 고칩니다.
+
+```json
+{ "categories": ["ig-1700000000=39"] }
+```
 
 ## 새 글 직접 작성하기
 
