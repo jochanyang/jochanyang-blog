@@ -26,9 +26,33 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
         }
         return;
       }
+      // 검색어 기록 (방문 통계): 입력이 1.5초 멈추면 한 번, 결과 수와 함께
+      let jcaTimer = 0;
+      let jcaLast = "";
+      const trackSearch = (term) => {
+        clearTimeout(jcaTimer);
+        const q = String(term || "").trim();
+        if (!q) return;
+        jcaTimer = setTimeout(async () => {
+          if (q === jcaLast || typeof window.jca !== "function") return;
+          jcaLast = q;
+          let results;
+          try {
+            const pf = await import("/pagefind/pagefind.js");
+            results = (await pf.search(q))?.results?.length;
+          } catch {
+            results = undefined;
+          }
+          window.jca("search", { query: q, results });
+        }, 1500);
+      };
       new PagefindUI({
         element: "#search",
         showSubResults: true,
+        processTerm: (term) => {
+          trackSearch(term);
+          return term;
+        },
         showImages: false,
         translations: {
           placeholder: "검색어를 입력하세요 (예: nginx, docker, 광주...)",

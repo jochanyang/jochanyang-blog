@@ -125,6 +125,8 @@ const navItems = [
       gtag("js", new Date());
       window.dataLayer.push({ "gtm.start": new Date().getTime(), event: "gtm.js" });
     </script>
+    <!-- 방문 통계 (쿠키 없음, 같은 사이트 /_a/ 로만 전송) -->
+    <script is:inline defer src="/_a/t.js"></script>
     <slot name="head" />
     <ThemeScript legacyKey="blog-theme" />
     <link rel="icon" href="/profile_white-180x180.png" />
