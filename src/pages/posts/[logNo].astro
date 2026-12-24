@@ -150,7 +150,7 @@ const thumb = postThumb(post);
   </nav>
 
   <!-- Lightbox overlay -->
-  <div id="lightbox" data-pagefind-ignore role="dialog" aria-modal="true" aria-label="이미지 확대 보기">
+  <div id="lightbox" data-pagefind-ignore data-post={post.data.logNo} data-post-title={post.data.title} role="dialog" aria-modal="true" aria-label="이미지 확대 보기">
     <img id="lightbox-img" src="" alt="" />
   </div>
 
@@ -190,6 +190,10 @@ const thumb = postThumb(post);
         lightboxImg.src = img.currentSrc || img.src;
         lightboxImg.alt = img.alt || "";
         lightbox.classList.add("open");
+        // 방문 통계: 사진 보기는 게시글 기준 (한 화면에서 이 글의 사진을 여러 장 봐도 1건, t.js 가 중복 제거)
+        if (typeof window.jca === "function" && lightbox.dataset.post) {
+          window.jca("photo", { post: lightbox.dataset.post, title: lightbox.dataset.postTitle || "" });
+        }
       });
     });
     function closeLightbox() {
