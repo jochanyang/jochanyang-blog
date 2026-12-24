@@ -3,7 +3,8 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
 import { buildTagBuckets, getAllPostsSorted } from "../../lib/blog";
 
 const allPosts = await getAllPostsSorted();
-const buckets = buildTagBuckets(allPosts);
+// 글이 2개 이상인 태그만 목록에 보여 준다 (1개짜리 태그 페이지는 글 안 태그 링크용으로 그대로 만든다)
+const buckets = buildTagBuckets(allPosts).filter((b) => b.posts.length >= 2);
 ---
 
 <BaseLayout title="태그" activeNav="tags">
