@@ -42,38 +42,55 @@ const SOCIAL_CATEGORY_NO = "instagram";
 const SOCIAL_DEFAULT_NAME = "사진";
 
 /**
- * 글별로 지정한 카테고리: data/hidden.json 의 categories (["<logNo>=<categoryNo>", ...], 관리 도구가 쓴다).
+ * 글별 지정값: data/hidden.json 의 key 목록 (["<logNo>=<값>", ...], 관리 도구가 쓴다).
+ *   categories: 지정한 카테고리 번호, titles: 바꾼 제목 (제목에 = 가 있을 수 있어 첫 = 에서만 나눈다)
  * 동기화가 글 파일을 다시 쓰므로 글 파일 대신 이 목록으로 바꾼다.
  */
-function getCategoryOverrides(): Map<string, string> {
+function getPostOverrides(key: "categories" | "titles"): Map<string, string> {
   try {
     const raw = JSON.parse(fs.readFileSync(path.resolve("data/hidden.json"), "utf-8"));
-    const items: string[] = Array.isArray(raw?.categories) ? raw.categories.map(String) : [];
-    return new Map(items.filter((s) => s.includes("=")).map((s) => s.split("=", 2) as [string, string]));
+    const items: string[] = Array.isArray(raw?.[key]) ? raw[key].map(String) : [];
+    const out = new Map<string, string>();
+    for (const s of items) {
+      const i = s.indexOf("=");
+      if (i > 0) out.set(s.slice(0, i), s.slice(i + 1));
+    }
+    return out;
   } catch {
     return new Map();
   }
 }
 
-/** 지정한 카테고리 → 인스타그램 글은 '사진' → 원래 카테고리 순으로 정한다. 없어진 카테고리로 지정된 글은 기본값으로 돌아간다. */
-function applyCategories(posts: PostEntry[]): PostEntry[] {
+/**
+ * 카테고리: 지정한 카테고리 → 인스타그램 글은 '사진' → 원래 카테고리 순으로 정한다. 없어진 카테고리로 지정된 글은 기본값으로 돌아간다.
+ * 제목: 관리 콘솔에서 바꾼 제목이 있으면 그것을 쓴다.
+ */
+function applyOverrides(posts: PostEntry[]): PostEntry[] {
   const byNo = new Map(getCategoriesList().map((c) => [c.categoryNo, c]));
-  const overrides = getCategoryOverrides();
+  const overrides = getPostOverrides("categories");
+  const titles = getPostOverrides("titles");
   const socialDefault = getSocialDefaultCategory();
   return posts.map((p) => {
+    const logNo = String(p.data.logNo);
     const cat =
-      byNo.get(overrides.get(String(p.data.logNo)) ?? "") ??
+      byNo.get(overrides.get(logNo) ?? "") ??
       (p.data.categoryNo === SOCIAL_CATEGORY_NO ? socialDefault : undefined);
-    if (!cat) return p;
-    const parent = byNo.get(cat.parentCategoryNo);
+    const title = titles.get(logNo)?.trim();
+    if (!cat && !title) return p;
+    const parent = cat ? byNo.get(cat.parentCategoryNo) : undefined;
     return {
       ...p,
       data: {
         ...p.data,
-        categoryNo: cat.categoryNo,
-        categoryName: cat.categoryName,
-        parentCategoryNo: parent?.categoryNo ?? "",
-        parentCategoryName: parent?.categoryName ?? "",
+        ...(title ? { title } : {}),
+        ...(cat
+          ? {
+              categoryNo: cat.categoryNo,
+              categoryName: cat.categoryName,
+              parentCategoryNo: parent?.categoryNo ?? "",
+              parentCategoryName: parent?.categoryName ?? "",
+            }
+          : {}),
       },
     };
   });
@@ -86,7 +103,7 @@ export function getSocialDefaultCategory(): CategoryMeta | undefined {
 
 export async function getAllPostsSorted(): Promise<PostEntry[]> {
   const hidden = getHiddenLogNos();
-  const posts = applyCategories((await getCollection("posts")).filter((p) => !hidden.has(String(p.data.logNo))));
+  const posts = applyOverrides((await getCollection("posts")).filter((p) => !hidden.has(String(p.data.logNo))));
   return posts.sort((a, b) => {
     const da = new Date(a.data.date).getTime() || 0;
     const db = new Date(b.data.date).getTime() || 0;
