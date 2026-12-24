@@ -37,7 +37,7 @@ const years = Array.from(byYear.keys()).sort((a, b) => b.localeCompare(a));
     {years.map((y) => {
       const items = byYear.get(y)!;
       return (
-        <section id={`year-${y}`} class="scroll-mt-20">
+        <section id={`year-${y}`} class="scroll-mt-32 md:scroll-mt-20">
           <h2 class="mb-3 flex items-baseline gap-2 border-b border-border pb-1.5 text-xl font-bold tabular-nums">
             <span>{y}</span>
             <span class="text-sm font-normal text-muted-foreground">{items.length}개</span>
@@ -52,7 +52,7 @@ const years = Array.from(byYear.keys()).sort((a, b) => b.localeCompare(a));
                   <time datetime={p.data.date} class="shrink-0 text-xs text-muted-foreground tabular-nums w-20">
                     {formatDate(p.data.date)}
                   </time>
-                  <span class="flex-1 text-foreground group-hover:text-primary transition-colors">
+                  <span class="min-w-0 flex-1 [overflow-wrap:anywhere] text-foreground group-hover:text-primary transition-colors">
                     {p.data.title}
                   </span>
                   {p.data.categoryName && (

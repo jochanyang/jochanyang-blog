@@ -89,7 +89,6 @@ const navItems = [
   { key: "categories", label: "카테고리", href: "/categories/" },
   { key: "archive", label: "아카이브", href: "/archive/" },
   { key: "tags", label: "태그", href: "/tags/" },
-  { key: "search", label: "검색", href: "/search/" },
 ] as const;
 ---
 
@@ -184,15 +183,6 @@ const navItems = [
         </nav>
 
         <div class="flex items-center gap-2">
-          <a
-            href="/search/"
-            aria-label="검색"
-            class="md:hidden rounded-full border border-line p-1.5 text-muted-foreground hover:bg-soft hover:text-foreground transition-colors"
-          >
-            <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
-            </svg>
-          </a>
           <ThemeSwitch />
         </div>
       </div>
