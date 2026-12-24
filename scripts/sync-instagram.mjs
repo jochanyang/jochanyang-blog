@@ -51,7 +51,8 @@ const MEDIA_FIELDS =
   "id,caption,media_type,media_url,thumbnail_url,permalink,timestamp,children{id,media_type,media_url,thumbnail_url}";
 const IMAGE_EXTS = new Set([".jpg", ".jpeg", ".png", ".webp", ".gif"]);
 const VIDEO_EXTS = new Set([".mp4", ".mov"]);
-const VIDEO_TYPES = { ".mp4": "video/mp4", ".mov": "video/quicktime" };
+// .mov 에 video/quicktime 을 적으면 Chrome·Firefox 가 재생을 시도하지 않으므로 mp4 만 type 을 적는다
+const VIDEO_TYPES = { ".mp4": "video/mp4" };
 const TS_TOLERANCE = 2; // API 와 내보내기의 게시 시각 차이 허용(초)
 
 // --- CLI ---
@@ -203,8 +204,8 @@ export function renderPost(post) {
 export function videosHtml(logNo, videos) {
   return videos
     .map((f) => {
-      const type = VIDEO_TYPES[path.extname(f).toLowerCase()] || "video/mp4";
-      return `<p><video class="instagram-video" controls preload="metadata" playsinline><source src="${escapeHtmlAttr(`/images/${logNo}/${f}#t=0.1`)}" type="${type}"></video></p>`;
+      const type = VIDEO_TYPES[path.extname(f).toLowerCase()];
+      return `<p><video class="instagram-video" controls preload="metadata" playsinline><source src="${escapeHtmlAttr(`/images/${logNo}/${f}#t=0.1`)}"${type ? ` type="${type}"` : ""}></video></p>`;
     })
     .join("\n");
 }
@@ -577,16 +578,27 @@ async function syncApi() {
 }
 
 // --- 데이터 내보내기 가져오기 ---
-/** 동영상을 media/images/<logNo>/v001.mp4 … 로 복사하고 파일 이름 목록을 돌려준다 */
+/**
+ * 동영상을 media/images/<logNo>/v001.mp4 … 로 복사하고 파일 이름 목록을 돌려준다.
+ * 임시 이름으로 복사한 뒤 바꾸고, 중간에 실패하면 이번에 복사한 파일을 지운다(반쯤 복사된 파일이 남지 않게).
+ */
 async function copyVideos(logNo, files) {
-  const names = [];
-  for (let i = 0; i < files.length; i++) {
-    const name = "v" + String(i + 1).padStart(3, "0") + path.extname(files[i]).toLowerCase();
-    if (!OPT_DRY) {
-      await fsp.mkdir(path.join(MEDIA_IMAGES_DIR, logNo), { recursive: true });
-      await fsp.copyFile(files[i], path.join(MEDIA_IMAGES_DIR, logNo, name));
+  const names = files.map((f, i) => "v" + String(i + 1).padStart(3, "0") + path.extname(f).toLowerCase());
+  if (OPT_DRY) return names;
+  const dir = path.join(MEDIA_IMAGES_DIR, logNo);
+  await fsp.mkdir(dir, { recursive: true });
+  const done = [];
+  try {
+    for (let i = 0; i < files.length; i++) {
+      const dest = path.join(dir, names[i]);
+      const tmp = `${dest}.tmp-${process.pid}`;
+      done.push(tmp, dest);
+      await fsp.copyFile(files[i], tmp);
+      await fsp.rename(tmp, dest);
     }
-    names.push(name);
+  } catch (err) {
+    for (const f of done) await fsp.rm(f, { force: true });
+    throw err;
   }
   return names;
 }
@@ -721,22 +733,18 @@ async function importExport(src) {
         }
         const existing = findForExport(idx, sec, prefix);
         if (existing) {
-          // 이미 있는 글(API 또는 이전 가져오기)은 동영상이 빠져 있을 때만 덧붙인다
-          if (videoFiles.length && (await listVideos(existing.logNo)).length === 0 && !existing.content.includes("<video")) {
+          // 이미 있는 글(API 또는 이전 가져오기)은 동영상 안내("…에서 볼 수 있습니다")가 있는 글에만 덧붙인다.
+          // 게시 시각(±2초)만으로 찾은 글이므로, 원래 동영상이 있던 글이라는 표시가 있어야 다른 글에 잘못 붙지 않는다.
+          const re = /<div class="naver-fallback">동영상[^\n]*<\/div>/;
+          if (videoFiles.length && re.test(existing.content) && !existing.content.includes("<video")) {
             const videos = await copyVideos(existing.logNo, videoFiles);
-            const html = videosHtml(existing.logNo, videos);
-            const re = /<div class="naver-fallback">동영상[^\n]*<\/div>/;
-            const content = re.test(existing.content)
-              ? existing.content.replace(re, () => html)
-              : existing.content.replace(/\n<\/div>\n?$/, () => `\n${html}\n</div>\n`);
-            if (content !== existing.content) {
-              if (!OPT_DRY) await writeAtomic(existing.file, content);
-              existing.content = content;
-              stats.updated++;
-              stats.videos += videos.length;
-              console.log(`[video] ${existing.logNo} 동영상 ${videos.length}개 추가`);
-              continue;
-            }
+            const content = existing.content.replace(re, () => videosHtml(existing.logNo, videos));
+            if (!OPT_DRY) await writeAtomic(existing.file, content);
+            existing.content = content;
+            stats.updated++;
+            stats.videos += videos.length;
+            console.log(`[video] ${existing.logNo} 동영상 ${videos.length}개 추가`);
+            continue;
           }
           stats.skipped++;
           continue;
