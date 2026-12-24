@@ -498,8 +498,8 @@ body {
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
 }
 
-/* Pagefind theme overrides */
-:root {
+/* Pagefind theme overrides: pagefind-ui.css 가 나중에 :root 로 기본값을 다시 쓰므로 검색 상자에 둔다 */
+#search {
   --pagefind-ui-scale: 0.95;
   --pagefind-ui-primary: var(--primary);
   --pagefind-ui-text: var(--foreground);
