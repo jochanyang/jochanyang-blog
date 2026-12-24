@@ -1,5 +1,5 @@
 ---
-import { formatDate, type PostEntry } from "../lib/blog";
+import { formatDate, postThumb, type PostEntry } from "../lib/blog";
 
 interface Props {
   posts: PostEntry[];
@@ -15,6 +15,7 @@ const { posts } = Astro.props;
 ) : (
   <div data-post-list class="surface divide-y divide-line overflow-hidden">
     {posts.map((post) => {
+      const thumb = postThumb(post);
       const catLabel = post.data.parentCategoryName
         ? `${post.data.parentCategoryName} › ${post.data.categoryName}`
         : post.data.categoryName || "미분류";
@@ -46,15 +47,21 @@ const { posts } = Astro.props;
                 </div>
               )}
             </div>
-            {post.data.thumbnail && (
-              <div class="shrink-0 overflow-hidden rounded-xl border border-line bg-soft w-20 h-20 sm:w-28 sm:h-24">
+            {thumb.src && (
+              <div class="relative shrink-0 overflow-hidden rounded-xl border border-line bg-soft w-20 h-20 sm:w-28 sm:h-24">
                 <img
-                  src={post.data.thumbnail}
+                  src={thumb.src}
                   alt=""
                   loading="lazy"
                   decoding="async"
                   class="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
                 />
+                {thumb.video && (
+                  <span
+                    aria-label="동영상"
+                    class="pointer-events-none absolute left-1/2 top-1/2 flex h-7 w-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-black/55 pl-0.5 text-xs text-white"
+                  >▶</span>
+                )}
               </div>
             )}
           </a>
