@@ -18,6 +18,8 @@
 import fs from "node:fs";
 import fsp from "node:fs/promises";
 import path from "node:path";
+import { Readable } from "node:stream";
+import { pipeline } from "node:stream/promises";
 import { fileURLToPath } from "node:url";
 import * as cheerio from "cheerio";
 
@@ -437,25 +439,37 @@ async function downloadNaverVideo(logNo, { vid, inkey }, index) {
       if (fs.statSync(outPath).size > 0) return localPath;
     } catch {}
   }
+  const tmp = `${outPath}.part`;
   try {
     const apiUrl = `https://apis.naver.com/rmcnmv/rmcnmv/vod/play/v2.0/${encodeURIComponent(vid)}?key=${encodeURIComponent(inkey)}`;
-    const { text } = await fetchWithRetry(apiUrl, { referer: "https://blog.naver.com/", retries: 2 });
-    const list = (JSON.parse(text)?.videos?.list || []).filter((v) => /^https:\/\//.test(v?.source || ""));
+    // binary: true — 영상 하나의 403·오류가 글 페이지 차단 판정(abortedDueToBlock)에 섞이지 않게 한다
+    const { buffer: apiBuf } = await fetchWithRetry(apiUrl, { referer: "https://blog.naver.com/", retries: 2, binary: true });
+    const list = (JSON.parse(apiBuf.toString("utf-8"))?.videos?.list || []).filter((v) => /^https:\/\//.test(v?.source || ""));
     if (list.length === 0) return null;
     list.sort((a, b) => (Number(b.size) || 0) - (Number(a.size) || 0));
-    const { buffer, contentType } = await fetchWithRetry(list[0].source, {
-      referer: "https://blog.naver.com/",
-      retries: 2,
-      binary: true,
-      timeoutMs: 300000,
-    });
-    if (buffer.length === 0 || /^(text|application\/json)/i.test(contentType)) return null;
-    await fsp.mkdir(dir, { recursive: true });
-    const tmp = `${outPath}.part`;
-    await fsp.writeFile(tmp, buffer);
+
+    // 큰 파일이라 메모리에 다 올리지 않고 바로 파일로 쓴다
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 300000);
+    try {
+      const res = await fetch(list[0].source, {
+        headers: { "User-Agent": UA, Referer: "https://blog.naver.com/" },
+        signal: ctrl.signal,
+        redirect: "follow",
+      });
+      const ct = (res.headers.get("content-type") || "").toLowerCase();
+      if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`);
+      if (!/^(video\/|application\/octet-stream)/.test(ct)) throw new Error(`unexpected content-type ${ct}`);
+      await fsp.mkdir(dir, { recursive: true });
+      await pipeline(Readable.fromWeb(res.body), fs.createWriteStream(tmp));
+    } finally {
+      clearTimeout(timer);
+    }
+    if (fs.statSync(tmp).size === 0) throw new Error("empty file");
     await fsp.rename(tmp, outPath);
     return localPath;
   } catch (err) {
+    await fsp.rm(tmp, { force: true }).catch(() => {});
     console.warn(`  video ${logNo}/${filename} failed: ${err.message}`);
     return null;
   }
