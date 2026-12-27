@@ -18,6 +18,8 @@
 import fs from "node:fs";
 import fsp from "node:fs/promises";
 import path from "node:path";
+import { Readable } from "node:stream";
+import { pipeline } from "node:stream/promises";
 import { fileURLToPath } from "node:url";
 import * as cheerio from "cheerio";
 
@@ -412,6 +414,67 @@ async function downloadImage(logNo, rawUrl, index, { isOldEditor = false, urlCac
   return localPath;
 }
 
+/** se-video 모듈의 data-module JSON 에서 네이버 동영상 vid·inkey 를 꺼낸다 */
+function extractNaverVideoKey($comp) {
+  const raw = $comp.find("[data-module]").addBack("[data-module]").first().attr("data-module");
+  if (!raw) return null;
+  try {
+    const d = JSON.parse(raw)?.data || {};
+    if (d.vid && d.inkey) return { vid: String(d.vid), inkey: String(d.inkey) };
+  } catch {}
+  return null;
+}
+
+/**
+ * 네이버 동영상을 media/images/<logNo>/vNNN.mp4 로 받는다 (가장 큰 화질 mp4).
+ * 이미 받은 파일이 있으면 다시 받지 않는다(--force 제외). 실패하면 null.
+ */
+async function downloadNaverVideo(logNo, { vid, inkey }, index) {
+  const dir = path.join(MEDIA_IMAGES_DIR, String(logNo));
+  const filename = `v${String(index).padStart(3, "0")}.mp4`;
+  const outPath = path.join(dir, filename);
+  const localPath = `/images/${logNo}/${filename}`;
+  if (!OPT_FORCE) {
+    try {
+      if (fs.statSync(outPath).size > 0) return localPath;
+    } catch {}
+  }
+  const tmp = `${outPath}.part`;
+  try {
+    const apiUrl = `https://apis.naver.com/rmcnmv/rmcnmv/vod/play/v2.0/${encodeURIComponent(vid)}?key=${encodeURIComponent(inkey)}`;
+    // binary: true — 영상 하나의 403·오류가 글 페이지 차단 판정(abortedDueToBlock)에 섞이지 않게 한다
+    const { buffer: apiBuf } = await fetchWithRetry(apiUrl, { referer: "https://blog.naver.com/", retries: 2, binary: true });
+    const list = (JSON.parse(apiBuf.toString("utf-8"))?.videos?.list || []).filter((v) => /^https:\/\//.test(v?.source || ""));
+    if (list.length === 0) return null;
+    list.sort((a, b) => (Number(b.size) || 0) - (Number(a.size) || 0));
+
+    // 큰 파일이라 메모리에 다 올리지 않고 바로 파일로 쓴다
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 300000);
+    try {
+      const res = await fetch(list[0].source, {
+        headers: { "User-Agent": UA, Referer: "https://blog.naver.com/" },
+        signal: ctrl.signal,
+        redirect: "follow",
+      });
+      const ct = (res.headers.get("content-type") || "").toLowerCase();
+      if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`);
+      if (!/^(video\/|application\/octet-stream)/.test(ct)) throw new Error(`unexpected content-type ${ct}`);
+      await fsp.mkdir(dir, { recursive: true });
+      await pipeline(Readable.fromWeb(res.body), fs.createWriteStream(tmp));
+    } finally {
+      clearTimeout(timer);
+    }
+    if (fs.statSync(tmp).size === 0) throw new Error("empty file");
+    await fsp.rename(tmp, outPath);
+    return localPath;
+  } catch (err) {
+    await fsp.rm(tmp, { force: true }).catch(() => {});
+    console.warn(`  video ${logNo}/${filename} failed: ${err.message}`);
+    return null;
+  }
+}
+
 function extractYoutubeId(url) {
   if (!url) return null;
   const m = String(url).match(
@@ -563,7 +626,7 @@ function dedentCode(raw) {
 
 async function parseSmartEditorOne($, logNo, naverUrl) {
   const parts = [];
-  const state = { imgIdx: 0, thumbnail: null, imgCount: 0, imgFailed: 0, urlCache: new Map() };
+  const state = { imgIdx: 0, videoIdx: 0, thumbnail: null, imgCount: 0, imgFailed: 0, urlCache: new Map() };
   const components = $(".se-main-container .se-component").toArray();
 
   for (const comp of components) {
@@ -716,6 +779,14 @@ async function parseSmartEditorOne($, logNo, naverUrl) {
       if (ytId) {
         parts.push(
           `<div class="embed-wrap"><iframe src="https://www.youtube-nocookie.com/embed/${ytId}" title="YouTube video" loading="lazy" allowfullscreen></iframe></div>`
+        );
+        continue;
+      }
+      const nvKey = cls.includes("se-video") ? extractNaverVideoKey($comp) : null;
+      const nvSrc = nvKey ? await downloadNaverVideo(logNo, nvKey, ++state.videoIdx) : null;
+      if (nvSrc) {
+        parts.push(
+          `<p><video class="naver-video" controls preload="metadata" playsinline><source src="${escapeHtmlAttr(`${nvSrc}#t=0.1`)}" type="video/mp4"></video></p>`
         );
       } else {
         let label = "첨부 콘텐츠";
