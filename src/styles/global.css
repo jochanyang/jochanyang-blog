@@ -74,6 +74,7 @@
 }
 
 html {
+  scrollbar-gutter: stable; /* 스크롤바 유무로 가운데 정렬(사이트 전환 줄)이 흔들리지 않게 */
   background-color: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans);

@@ -1,5 +1,6 @@
 ---
 // jochanyang.com 사이트 전환 줄 (www·blog·photo·video 공통 모양). 같은 탭으로 이동하고 지금 사이트를 강조한다.
+// 너비·여백은 네 사이트가 같다: 최대 1360px, 좌우 24px (640px 미만 12px) — 사이트를 옮겨도 항목 위치가 그대로.
 // 머리글(sticky) 위에 두어 스크롤하면 사라진다 → 머리글 높이·사이드바 sticky 위치는 그대로.
 interface Props { current: "home" | "blog" | "photo" | "video" }
 const { current } = Astro.props;
@@ -11,7 +12,7 @@ const sites = [
 ];
 ---
 <nav aria-label="jochanyang.com 사이트" class="relative z-30 border-b border-line font-mono text-[11px] uppercase tracking-[0.16em]">
-  <div class="mx-auto flex h-[30px] max-w-6xl items-center gap-0.5 overflow-x-auto px-4 sm:px-6 [scrollbar-width:none]">
+  <div class="mx-auto flex h-[30px] w-full max-w-[1360px] items-center gap-0.5 overflow-x-auto px-3 sm:px-6 [scrollbar-width:none]">
     {sites.map((s) => (
       <a
         href={s.key === current ? "/" : s.href}
