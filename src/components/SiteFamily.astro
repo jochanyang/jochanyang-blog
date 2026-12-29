@@ -1,0 +1,27 @@
+---
+// jochanyang.com 사이트 전환 줄 (www·blog·photo·video 공통 모양). 같은 탭으로 이동하고 지금 사이트를 강조한다.
+// 머리글(sticky) 위에 두어 스크롤하면 사라진다 → 머리글 높이·사이드바 sticky 위치는 그대로.
+interface Props { current: "home" | "blog" | "photo" | "video" }
+const { current } = Astro.props;
+const sites = [
+  { key: "home", label: "Home", href: "https://www.jochanyang.com/" },
+  { key: "blog", label: "Blog", href: "https://blog.jochanyang.com/" },
+  { key: "photo", label: "Photo", href: "https://photo.jochanyang.com/" },
+  { key: "video", label: "Video", href: "https://video.jochanyang.com/" },
+];
+---
+<nav aria-label="jochanyang.com 사이트" class="relative z-30 border-b border-line font-mono text-[11px] uppercase tracking-[0.16em]">
+  <div class="mx-auto flex h-[30px] max-w-6xl items-center gap-0.5 overflow-x-auto px-4 sm:px-6 [scrollbar-width:none]">
+    {sites.map((s) => (
+      <a
+        href={s.key === current ? "/" : s.href}
+        aria-current={s.key === current ? "true" : undefined}
+        class={`shrink-0 rounded-full px-[9px] py-[3px] transition-colors ${
+          s.key === current ? "bg-soft font-medium text-foreground" : "text-subtle hover:text-foreground"
+        }`}
+      >
+        {s.label}
+      </a>
+    ))}
+  </div>
+</nav>
