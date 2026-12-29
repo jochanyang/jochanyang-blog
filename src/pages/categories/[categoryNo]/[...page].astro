@@ -48,7 +48,13 @@ const { node, parentName, posts, currentPage, totalPages, totalCount } = Astro.p
 const title = parentName ? `${parentName} › ${node.categoryName}` : node.categoryName;
 ---
 
-<BaseLayout title={title} activeCategoryNo={node.categoryNo} activeNav="categories">
+<BaseLayout
+  title={currentPage > 1 ? `${title} (${currentPage}/${totalPages})` : title}
+  description={`'${title}' 카테고리 글 ${totalCount.toLocaleString()}개${currentPage > 1 ? ` (${currentPage}/${totalPages} 페이지)` : ""} — 개발자 조찬양 블로그`}
+  activeCategoryNo={node.categoryNo}
+  activeNav="categories"
+  breadcrumbs={[{ name: "카테고리", path: "/categories/" }, { name: title, path: `/categories/${node.categoryNo}/` }]}
+>
   <div class="mb-5">
     <div class="mb-1 text-xs text-muted-foreground">
       <a href="/categories/" class="hover:text-primary">카테고리</a>

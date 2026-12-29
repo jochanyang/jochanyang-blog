@@ -26,11 +26,28 @@ const isLegacy = post.data.editor === "legacy";
 const rendered = isLegacy ? null : await render(post);
 const Content = rendered?.Content;
 const thumb = postThumb(post);
+// 검색 설명: 요약이 짧으면(50자 미만) 제목·카테고리·날짜를 붙여 글마다 다르고 뜻이 통하게
+const excerpt = (post.data.excerpt || "").replace(/\s+/g, " ").trim();
+const dateLabel = post.data.date.slice(0, 10).replace(/-/g, ".");
+const metaDescription =
+  excerpt.length >= 50
+    ? excerpt
+    : [
+        post.data.title,
+        excerpt && excerpt !== post.data.title ? excerpt : "",
+        `${post.data.categoryName ? post.data.categoryName + " 글" : "글"} (${dateLabel})`,
+      ]
+        .filter(Boolean)
+        .join(" — ");
+const crumbs = post.data.categoryNo && post.data.categoryName
+  ? [{ name: post.data.categoryName, path: `/categories/${post.data.categoryNo}/` }]
+  : [];
 ---
 
 <BaseLayout
   title={post.data.title}
-  description={post.data.excerpt || post.data.title}
+  description={metaDescription}
+  breadcrumbs={[...crumbs, { name: post.data.title, path: `/posts/${post.data.logNo}/` }]}
   activeCategoryNo={post.data.categoryNo}
   activeNav="home"
   ogType="article"

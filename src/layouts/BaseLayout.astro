@@ -21,6 +21,8 @@ interface Props {
   /** 글 카테고리·태그 (article 메타·구조화 데이터용) */
   section?: string;
   tags?: string[];
+  /** 검색 결과의 경로 표시용 (BreadcrumbList). 첫 항목(블로그 첫 화면)은 자동으로 붙는다 */
+  breadcrumbs?: { name: string; path: string }[];
 }
 
 const SITE_TITLE = "개발자 조찬양 💻 | 블로그";
@@ -38,6 +40,7 @@ const {
   publishedTime,
   section,
   tags = [],
+  breadcrumbs = [],
 } = Astro.props;
 
 const siteBase = Astro.site || new URL("https://blog.jochanyang.com");
@@ -51,6 +54,19 @@ const isHome = Astro.url.pathname === "/";
 
 // 검색엔진용 구조화 데이터: 글은 BlogPosting, 첫 화면은 Blog
 const author = { "@type": "Person", name: "조찬양", url: "https://www.jochanyang.com/" };
+// 경로(BreadcrumbList): 블로그 › 카테고리 › 글
+const breadcrumbLd = breadcrumbs.length
+  ? {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: [{ name: "블로그", path: "/" }, ...breadcrumbs].map((b, i) => ({
+        "@type": "ListItem",
+        position: i + 1,
+        name: b.name,
+        item: new URL(b.path, siteBase).toString(),
+      })),
+    }
+  : null;
 const jsonLd =
   ogType === "article"
     ? {
@@ -62,6 +78,7 @@ const jsonLd =
         mainEntityOfPage: canonicalUrl,
         image: ogImageUrl,
         datePublished: publishedTime,
+        dateModified: publishedTime,
         author,
         publisher: author,
         inLanguage: "ko-KR",
@@ -117,6 +134,7 @@ const navItems = [
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImageUrl} />
     {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd).replace(/</g, "\\u003c")} />}
+    {breadcrumbLd && <script type="application/ld+json" set:html={JSON.stringify(breadcrumbLd).replace(/</g, "\\u003c")} />}
     <link rel="alternate" type="application/rss+xml" title={`${SITE_TITLE} RSS`} href="/rss.xml" />
     <!-- 방문 통계 (쿠키 없음, 같은 사이트 /_a/ 로만 전송) -->
     <script is:inline defer src="/_a/t.js"></script>
@@ -237,9 +255,6 @@ const navItems = [
       <div class="mx-auto flex h-[var(--footer-h)] max-w-6xl items-center justify-between gap-3 px-4 font-mono text-[11px] text-subtle sm:px-6 sm:text-xs">
         <p class="truncate">© {year} JOCHANYANG<span class="hidden sm:inline"> · {allPosts.length.toLocaleString()} POSTS</span></p>
         <div class="flex shrink-0 items-center gap-2.5 sm:gap-4">
-          <a href="https://www.jochanyang.com/" class="hover:text-foreground transition-colors">Home</a>
-          <a href="https://photo.jochanyang.com/" class="hover:text-foreground transition-colors">Photo</a>
-          <a href="https://video.jochanyang.com/" class="hover:text-foreground transition-colors">Video</a>
           <a href="/rss.xml" class="hover:text-foreground transition-colors">RSS</a>
         </div>
       </div>
