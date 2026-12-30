@@ -7,7 +7,11 @@ const allPosts = await getAllPostsSorted();
 const buckets = buildTagBuckets(allPosts).filter((b) => b.posts.length >= 2);
 ---
 
-<BaseLayout title="태그" activeNav="tags">
+<BaseLayout
+  title="태그"
+  description={`조찬양 블로그의 태그 ${buckets.length.toLocaleString()}개 — 태그별로 글을 모아 봅니다.`}
+  activeNav="tags"
+>
   <div class="mb-6">
     <p class="eyebrow">Tags</p>
     <h1 class="text-3xl font-bold tracking-tight">태그</h1>

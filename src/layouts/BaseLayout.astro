@@ -25,12 +25,13 @@ interface Props {
   breadcrumbs?: { name: string; path: string }[];
 }
 
-const SITE_TITLE = "조찬양 | 블로그";
+// 사이트 이름: "조찬양 블로그" (검색어와 같은 형태). 페이지 제목은 "페이지 | 사이트 이름" — photo·video 와 같은 규칙
+const SITE_TITLE = "조찬양 블로그";
 // 글 제목과 사이트 이름 사이는 " — " (사이트 이름 안의 " | " 와 구분되게)
 
 const {
   title = SITE_TITLE,
-  description = "개발자 조찬양의 일상 기록, 작업 메모 아카이브 💻",
+  description = "개발자 조찬양의 일상 기록과 작업 메모 아카이브",
   activeCategoryNo = "",
   activeNav = "home",
   showSidebar = true,
@@ -45,6 +46,8 @@ const {
 
 const siteBase = Astro.site || new URL("https://blog.jochanyang.com");
 const canonicalUrl = new URL(Astro.url.pathname, siteBase).toString();
+// 404 페이지에는 canonical 을 달지 않는다
+const is404 = /^\/404(\.html|\/)?$/.test(Astro.url.pathname);
 // 썸네일이 없으면 프로필 그림을 공유 이미지로 쓴다
 const DEFAULT_OG_IMAGE = "/profile_white-180x180.png";
 const ogImageUrl = new URL(ogImage || DEFAULT_OG_IMAGE, siteBase).toString();
@@ -99,7 +102,7 @@ const jsonLd =
 
 const allPosts = await getAllPostsSorted();
 const { tree } = buildCategoryTree(allPosts);
-const pageTitle = title === SITE_TITLE ? title : `${title} — ${SITE_TITLE}`;
+const pageTitle = title === SITE_TITLE ? title : `${title} | ${SITE_TITLE}`;
 const year = new Date().getFullYear();
 
 const navItems = [
@@ -116,7 +119,7 @@ const navItems = [
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{pageTitle}</title>
     <meta name="description" content={description} />
-    <link rel="canonical" href={canonicalUrl} />
+    {!is404 && <link rel="canonical" href={canonicalUrl} />}
     {noindex && <meta name="robots" content="noindex, follow" />}
     <meta property="og:site_name" content={SITE_TITLE} />
     <meta property="og:type" content={ogType} />

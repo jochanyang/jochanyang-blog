@@ -6,7 +6,11 @@ const allPosts = await getAllPostsSorted();
 const { tree } = buildCategoryTree(allPosts);
 ---
 
-<BaseLayout title="카테고리" activeNav="categories">
+<BaseLayout
+  title="카테고리"
+  description={`조찬양 블로그 글 ${allPosts.length.toLocaleString()}개를 카테고리별로 모아 봅니다.`}
+  activeNav="categories"
+>
   <div class="mb-6">
     <p class="eyebrow">Categories</p>
     <h1 class="text-3xl font-bold tracking-tight">카테고리</h1>
