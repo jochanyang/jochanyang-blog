@@ -143,24 +143,24 @@ const crumbs = post.data.categoryNo && post.data.categoryName
   <!-- Prev / Next Navigation -->
   <nav data-pagefind-ignore aria-label="이전 및 다음 글" class="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
     <div>
-      {newerPost && (
+      {olderPost && (
         <a
-          href={`/posts/${newerPost.data.logNo}/`}
+          href={`/posts/${olderPost.data.logNo}/`}
           class="block h-full surface surface-link p-4"
         >
-          <div class="font-mono text-[11px] uppercase tracking-[0.15em] text-subtle">← 최신 글</div>
-          <div class="mt-1 line-clamp-1 font-medium text-foreground">{newerPost.data.title}</div>
+          <div class="font-mono text-[11px] uppercase tracking-[0.15em] text-subtle">← 이전 글</div>
+          <div class="mt-1 line-clamp-1 font-medium text-foreground">{olderPost.data.title}</div>
         </a>
       )}
     </div>
     <div>
-      {olderPost && (
+      {newerPost && (
         <a
-          href={`/posts/${olderPost.data.logNo}/`}
+          href={`/posts/${newerPost.data.logNo}/`}
           class="block h-full surface surface-link p-4 text-right"
         >
-          <div class="font-mono text-[11px] uppercase tracking-[0.15em] text-subtle">이전 글 →</div>
-          <div class="mt-1 line-clamp-1 font-medium text-foreground">{olderPost.data.title}</div>
+          <div class="font-mono text-[11px] uppercase tracking-[0.15em] text-subtle">다음 글 →</div>
+          <div class="mt-1 line-clamp-1 font-medium text-foreground">{newerPost.data.title}</div>
         </a>
       )}
     </div>
