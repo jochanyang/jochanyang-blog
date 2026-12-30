@@ -25,7 +25,7 @@ interface Props {
   breadcrumbs?: { name: string; path: string }[];
 }
 
-const SITE_TITLE = "개발자 조찬양 💻 | 블로그";
+const SITE_TITLE = "조찬양 | 블로그";
 // 글 제목과 사이트 이름 사이는 " — " (사이트 이름 안의 " | " 와 구분되게)
 
 const {
@@ -171,7 +171,7 @@ const navItems = [
           </a>
         </div>
 
-        <nav aria-label="주요 메뉴" class="hidden md:flex items-center gap-0.5 text-sm">
+        <nav aria-label="주요 메뉴" class="hidden md:flex ml-auto items-center gap-0.5 text-sm">
           {navItems.map((item) => (
             <a
               href={item.href}
