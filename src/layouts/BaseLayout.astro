@@ -148,7 +148,7 @@ const navItems = [
     <SiteFamily current="blog" />
     <!-- Header (www.jochanyang.com 과 같은 디자인) -->
     <header class="sticky top-0 z-30 border-b border-line bg-background/75 backdrop-blur-md">
-      <div class="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
+      <div class="mx-auto flex h-16 max-w-[1360px] items-center justify-between gap-3 px-3 sm:px-6">
         <div class="flex items-center gap-3 min-w-0">
           {showSidebar && (
             <button
@@ -197,7 +197,7 @@ const navItems = [
       </div>
 
       <!-- Mobile secondary nav -->
-      <div class="flex md:hidden items-center gap-1 overflow-x-auto border-t border-line px-4 py-1.5 text-xs">
+      <div class="flex md:hidden items-center gap-1 overflow-x-auto border-t border-line px-3 py-1.5 text-xs">
         {navItems.map((item) => (
           <a
             href={item.href}
@@ -231,7 +231,7 @@ const navItems = [
     )}
 
     <!-- Main Container -->
-    <div class="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+    <div class="mx-auto max-w-[1360px] px-3 py-8 sm:px-6">
       {showSidebar ? (
         <div class="grid grid-cols-1 gap-8 lg:grid-cols-[230px_minmax(0,1fr)]">
           <aside class="hidden lg:block">
@@ -252,7 +252,7 @@ const navItems = [
 
     <!-- Footer: 헤더처럼 화면 아래에 고정 (photo 와 같은 모양) -->
     <footer class="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-background/75 pb-[env(safe-area-inset-bottom)] backdrop-blur-md">
-      <div class="mx-auto flex h-[var(--footer-h)] max-w-6xl items-center justify-between gap-3 px-4 font-mono text-[11px] text-subtle sm:px-6 sm:text-xs">
+      <div class="mx-auto flex h-[var(--footer-h)] max-w-[1360px] items-center justify-between gap-3 px-3 font-mono text-[11px] text-subtle sm:px-6 sm:text-xs">
         <p class="truncate">© {year} JOCHANYANG<span class="hidden sm:inline"> · {allPosts.length.toLocaleString()} POSTS</span></p>
         <div class="flex shrink-0 items-center gap-2.5 sm:gap-4">
           <a href="/rss.xml" class="hover:text-foreground transition-colors">RSS</a>
