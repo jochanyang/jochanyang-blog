@@ -176,12 +176,13 @@ const navItems = [
         </nav>
 
         <div class="flex items-center gap-2.5">
+            <!-- 카테고리 버튼: 태블릿 폭(768~1023px)에서만 여기, 모바일은 아래 메뉴 줄 맨 앞 -->
             {showSidebar && (
               <button
-                id="mobile-menu-btn"
                 type="button"
+                data-drawer-open
                 aria-label="카테고리 메뉴 열기"
-                class="lg:hidden rounded-full border border-line p-1.5 text-muted-foreground hover:bg-soft hover:text-foreground transition-colors"
+                class="hidden md:inline-flex lg:hidden rounded-full border border-line p-1.5 text-muted-foreground hover:bg-soft hover:text-foreground transition-colors"
               >
                 <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
@@ -198,6 +199,18 @@ const navItems = [
 
       <!-- Mobile secondary nav -->
       <div class="flex md:hidden items-center gap-1 overflow-x-auto border-t border-line px-3 py-1.5 text-xs leading-[1.6]">
+        {showSidebar && (
+          <button
+            type="button"
+            data-drawer-open
+            aria-label="카테고리 메뉴 열기"
+            class="lg:hidden mr-1 inline-flex h-[27px] w-[27px] shrink-0 items-center justify-center rounded-full border border-line text-muted-foreground hover:bg-soft hover:text-foreground transition-colors"
+          >
+            <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+          </button>
+        )}
         {navItems.map((item) => (
           <a
             href={item.href}
@@ -264,7 +277,7 @@ const navItems = [
     <script is:inline>
       // Mobile drawer
       const drawer = document.getElementById("mobile-drawer");
-      const openBtn = document.getElementById("mobile-menu-btn");
+      const openBtns = document.querySelectorAll("[data-drawer-open]");
       const closeBtn = document.getElementById("mobile-drawer-close");
       const backdrop = document.getElementById("mobile-drawer-backdrop");
       function setDrawer(open) {
@@ -272,7 +285,7 @@ const navItems = [
         drawer.classList.toggle("hidden", !open);
         document.body.style.overflow = open ? "hidden" : "";
       }
-      openBtn?.addEventListener("click", () => setDrawer(true));
+      openBtns.forEach((b) => b.addEventListener("click", () => setDrawer(true)));
       closeBtn?.addEventListener("click", () => setDrawer(false));
       backdrop?.addEventListener("click", () => setDrawer(false));
     </script>
