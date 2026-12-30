@@ -9,7 +9,11 @@ const totalPages = Math.max(1, Math.ceil(allPosts.length / PAGE_SIZE));
 const posts = allPosts.slice(0, PAGE_SIZE);
 ---
 
-<BaseLayout title="조찬양 | 블로그" activeNav="home">
+<BaseLayout
+  title="조찬양 블로그"
+  description={`개발자 조찬양의 일상 기록과 작업 메모 아카이브. 글 ${allPosts.length.toLocaleString()}개.`}
+  activeNav="home"
+>
   <div class="mb-5 flex flex-wrap items-baseline justify-between gap-2">
     <div>
       <p class="eyebrow">Posts</p>

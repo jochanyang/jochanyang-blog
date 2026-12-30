@@ -2,7 +2,7 @@
 import BaseLayout from "../../../layouts/BaseLayout.astro";
 import PostList from "../../../components/PostList.astro";
 import Pagination from "../../../components/Pagination.astro";
-import { buildTagBuckets, getAllPostsSorted, PAGE_SIZE } from "../../../lib/blog";
+import { buildTagBuckets, getAllPostsSorted, PAGE_SIZE, TAG_INDEX_MIN } from "../../../lib/blog";
 
 export async function getStaticPaths() {
   const allPosts = await getAllPostsSorted();
@@ -34,12 +34,11 @@ export async function getStaticPaths() {
 
 const { tag, slug, posts, currentPage, totalPages, totalCount } = Astro.props;
 // 글이 적은 태그 페이지는 검색 결과에 넣지 않는다(내용이 거의 같은 얇은 페이지가 수천 개 생기지 않게). 링크는 따라간다
-const TAG_INDEX_MIN = 3;
 ---
 
 <BaseLayout
   title={currentPage > 1 ? `#${tag} (${currentPage}/${totalPages})` : `#${tag}`}
-  description={`#${tag} 태그가 붙은 글 ${totalCount.toLocaleString()}개${currentPage > 1 ? ` (${currentPage}/${totalPages} 페이지)` : ""} — 개발자 조찬양 블로그`}
+  description={`#${tag} 태그가 붙은 글 ${totalCount.toLocaleString()}개${currentPage > 1 ? ` (${currentPage}/${totalPages} 페이지)` : ""} — 조찬양 블로그`}
   activeNav="tags"
   noindex={totalCount < TAG_INDEX_MIN}
 >

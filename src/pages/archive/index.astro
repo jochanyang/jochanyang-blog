@@ -12,7 +12,11 @@ for (const p of allPosts) {
 const years = Array.from(byYear.keys()).sort((a, b) => b.localeCompare(a));
 ---
 
-<BaseLayout title="아카이브" activeNav="archive">
+<BaseLayout
+  title="아카이브"
+  description={`조찬양 블로그 글 ${allPosts.length.toLocaleString()}개를 연도별로 모아 봅니다 (${years[years.length - 1]}~${years[0]}년).`}
+  activeNav="archive"
+>
   <div class="mb-6">
     <p class="eyebrow">Archive</p>
     <h1 class="text-3xl font-bold tracking-tight">아카이브</h1>

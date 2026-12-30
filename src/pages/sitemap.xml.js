@@ -1,4 +1,4 @@
-import { getAllPostsSorted, getCategoriesList } from "../lib/blog";
+import { buildTagBuckets, getAllPostsSorted, getCategoriesList, TAG_INDEX_MIN } from "../lib/blog";
 
 function escXml(s) {
   return String(s)
@@ -20,7 +20,15 @@ export async function GET(context) {
     { loc: `${site}/`, lastmod: latestDate, changefreq: "daily", priority: "1.0" },
     { loc: `${site}/categories/`, lastmod: latestDate, changefreq: "weekly", priority: "0.7" },
     { loc: `${site}/archive/`, lastmod: latestDate, changefreq: "weekly", priority: "0.6" },
+    { loc: `${site}/tags/`, lastmod: latestDate, changefreq: "weekly", priority: "0.5" },
   ];
+
+  // 색인하는 태그 페이지 (글이 TAG_INDEX_MIN 개 이상, 첫 쪽만)
+  for (const b of buildTagBuckets(posts)) {
+    if (b.posts.length < TAG_INDEX_MIN) continue;
+    const d = (b.posts[0]?.data.date || "").slice(0, 10);
+    urls.push({ loc: `${site}/tags/${encodeURIComponent(b.slug)}/`, lastmod: /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : latestDate, changefreq: "weekly", priority: "0.4" });
+  }
 
   for (const c of categories) {
     urls.push({

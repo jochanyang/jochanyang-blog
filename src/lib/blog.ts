@@ -185,6 +185,9 @@ export interface TagBucket {
   posts: PostEntry[];
 }
 
+/** 태그 페이지 검색 노출 기준: 글이 이만큼 이상인 태그만 색인(나머지는 noindex), 사이트맵에도 같은 기준 */
+export const TAG_INDEX_MIN = 3;
+
 export function buildTagBuckets(posts: PostEntry[]): TagBucket[] {
   const map = new Map<string, TagBucket>();
   for (const p of posts) {
